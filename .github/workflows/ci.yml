@@ -144,6 +144,10 @@ jobs:
       - name: Embedded third-party source matches vendor/PROVENANCE.json
         shell: bash
         run: '"${{ steps.py313.outputs.python-path }}" scripts/vendor_sources.py --check'
+      - name: Equivalence tables match their data
+        if: runner.os == 'Linux'
+        shell: bash
+        run: '"${{ steps.py313.outputs.python-path }}" scripts/equivalence/build_equivalence.py --check'
       - name: Release helper tests
         if: runner.os == 'Linux'
         shell: bash

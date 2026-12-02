@@ -29,7 +29,7 @@ h5py for every read.
 | Documentation | Covers |
 |---|---|
 | [Native Rust HDF engine](https://rascommander.info/ras/native-engine/) (ras-commander site) | User guide: engine modes, what is qualified, performance, limitations. |
-| [Developer documentation](docs/README.md) | The engine itself: architecture, the Python module contract, building, testing and releasing. |
+| [Developer documentation](docs/development/fast-hdf/index.md) | The engine itself: architecture, the Python module contract, building, testing and releasing. |
 | [Rust API](https://docs.rs/ras-commander-fast-hdf) (docs.rs) | The crate's public Rust API. |
 | [Changelog](CHANGELOG.md) | Changes in each release. |
 
@@ -103,12 +103,12 @@ same harness and settings.
 - **Native vs h5py** shows the Rust engine's share. Where it is about 1.0× the
   gain came from vectorizing ras-commander, and h5py mode gets it too.
 - **Small calls** (under 100 ms even on the largest models) are listed with
-  absolute times on the [Performance](docs/performance.md#small-calls-under-100-ms)
+  absolute times on the [Performance](docs/development/fast-hdf/performance-measurements.md#small-calls-under-100-ms)
   page; opening the file and building the result dominate them, so the engine
   changes them by a few milliseconds either way.
 
 Timings are with the files already in the operating system's cache. Threshold,
-method, machine and all rows are in [docs/performance.md](docs/performance.md).
+method, machine and all rows are in [docs/performance.md](docs/development/fast-hdf/performance-measurements.md).
 
 ## How it fits together
 
@@ -125,7 +125,7 @@ In the default `auto` mode, ras-commander tries the native read first and
 falls back to h5py whenever the engine refuses (an unsupported layout, a read
 over budget, damaged data), so results never differ. `native` mode raises
 instead of falling back, which is how qualification proves a workflow ran
-natively. See [Architecture](docs/architecture.md).
+natively. See [Architecture](docs/development/fast-hdf/architecture.md).
 
 ## Using the engine from Rust
 
@@ -146,7 +146,7 @@ ras-commander-fast-hdf = { version = "0.2", features = ["hdf", "mesh", "results"
 | `python`, `extension-module`, `exports-*` | The Python extension and its export writers; only for wheel builds. |
 
 Without `python`, no PyO3 or NumPy is in the dependency tree. See
-[Rust engine](docs/engine.md).
+[Rust engine](docs/fast-hdf/rust-crate.md).
 
 ## Repository layout
 
@@ -157,7 +157,7 @@ Without `python`, no PyO3 or NumPy is in the dependency tree. See
 | [`python`](python) | Python packaging: `pyproject.toml` builds the `ras-commander-fast-hdf` wheel from this crate with maturin. |
 | [`tests`](tests) | Rust integration tests and their committed fixtures. |
 | [`vendor`](vendor) | Third-party source compiled into the crate as a private module: a copy of `freestiler-core` (MIT AND ISC). See `vendor/PROVENANCE.json`. The HDF5 reader, `hdf5-reader` (MIT OR Apache-2.0), is an ordinary crates.io dependency. |
-| [`docs`](docs/README.md) | Developer documentation. |
+| [`docs`](docs/development/fast-hdf/index.md) | Developer documentation. |
 
 ## Building from source
 
@@ -175,13 +175,13 @@ cargo test --locked --no-default-features --features catalog,hdf,mesh,results   
 cargo test --locked --features python,exports-all,exports-pmtiles                # engine and Python bridge
 ```
 
-See [Building](docs/building.md) and [Testing](docs/testing.md).
+See [Building](docs/development/fast-hdf/building.md) and [Testing](docs/development/fast-hdf/testing.md).
 
 ## Contributing
 
 Issues and pull requests are welcome. Engine changes must keep reading
 HEC-RAS files exactly or refuse them; they are qualified against h5py through
-ras-commander's equivalence suites (see [Testing](docs/testing.md)). Agents and
+ras-commander's equivalence suites (see [Testing](docs/development/fast-hdf/testing.md)). Agents and
 contributors: start with [AGENTS.md](AGENTS.md).
 
 ## License

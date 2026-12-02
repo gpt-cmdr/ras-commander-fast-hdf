@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for AI coding agents and human contributors working in this
-repository. Read [README.md](README.md) and [docs/architecture.md](docs/architecture.md)
+repository. Read [README.md](README.md) and [docs/architecture.md](docs/development/fast-hdf/architecture.md)
 first.
 
 ## What this repository is
@@ -27,7 +27,7 @@ the PyPI wheel of the same name (`python/pyproject.toml`, maturin).
   The engine reaches it only through `src/hdf/reader.rs`, which also applies
   the engine's two read policies (unbounded filters and large
   extensible-array chunk indexes are refused); see
-  [docs/reference/provenance.md](docs/reference/provenance.md#hdf5-reader).
+  [docs/reference/provenance.md](docs/development/fast-hdf/sources-and-licences.md#hdf5-reader).
 - ras-commander (a separate repository) owns the public Python API, the
   h5py reference path, the `auto | h5py | native` routing and the equivalence
   suites that qualify this engine.
@@ -65,7 +65,7 @@ the PyPI wheel of the same name (`python/pyproject.toml`, maturin).
 - `ENGINE_COMMIT` is the commit of this repository the wheel was built from
   (`build.rs`). Release builds must come from a clean, tagged commit.
 - Before a release, qualify the wheel with ras-commander's suites in all three
-  modes; see [docs/testing.md](docs/testing.md).
+  modes; see [docs/testing.md](docs/development/fast-hdf/testing.md).
 
 ## Working conventions
 
@@ -87,7 +87,7 @@ the PyPI wheel of the same name (`python/pyproject.toml`, maturin).
   file paths, credentials or machine-specific paths.
 - Regenerate both licence notice files when dependencies change
   (`scripts/generate_third_party_notices.py`, see
-  [docs/building.md](docs/building.md)); CI checks they are current.
+  [docs/building.md](docs/development/fast-hdf/building.md)); CI checks they are current.
 - Update [CHANGELOG.md](CHANGELOG.md) and the relevant page in `docs/` with
   every behavior change. Write docs for an engineer who uses HEC-RAS: plain
   language, short sentences, exact terms.
