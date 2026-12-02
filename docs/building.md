@@ -82,8 +82,8 @@ maturin build --release --locked --out ../dist-musl \
     --zig --target x86_64-unknown-linux-musl --compatibility musllinux_1_2
 ```
 
-CI checks both wheels' platform tags with `auditwheel show` (the CLB Linux
-runner has no Docker for old-glibc or Alpine containers).
+CI checks both wheels' platform tags by reading their ELF files (needed libraries and
+GLIBC symbol versions; the CLB Linux runner has no Docker for old-glibc or Alpine containers).
 
 ## Continuous integration
 

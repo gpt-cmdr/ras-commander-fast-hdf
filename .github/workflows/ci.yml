@@ -210,12 +210,16 @@ jobs:
 
   linux-compat:
     # The Linux wheels must carry valid manylinux2014 / musllinux_1_2 tags. The CLB
-    # Linux runner has no Docker, so this checks the wheels' external symbol versions
-    # with auditwheel instead of installing them in old-glibc and Alpine containers.
-    name: Linux wheel tags (auditwheel)
+    # Linux runner has no Docker, so this reads the wheels' ELF files directly (needed
+    # libraries and GLIBC symbol versions) instead of installing them in old-glibc and
+    # Alpine containers. auditwheel is not used: its host library lookup fails on the runner.
+    name: Linux wheel platform tags
     needs: test
     runs-on: [self-hosted, Linux, X64, clb-ci-linux]
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
       - uses: actions/setup-python@v6
         id: py
         with:
@@ -225,22 +229,9 @@ jobs:
           pattern: wheel-Linux*
           path: dist
           merge-multiple: true
-      # "auditwheel show" reports the newest platform tag the wheel's symbol versions
-      # allow; it must be no newer than the tag maturin wrote into the filename.
-      - name: auditwheel show
+      - name: Linux wheel platform tags
         shell: bash
         run: |
           py="${{ steps.py.outputs.python-path }}"
-          "$py" -m pip install --disable-pip-version-check "auditwheel>=6,<7"
-          for whl in dist/*.whl; do
-            "$py" -m auditwheel show "$whl" | tee "$RUNNER_TEMP/show.txt"
-            "$py" - "$whl" "$RUNNER_TEMP/show.txt" <<'PY'
-          import re, sys
-          whl, text = sys.argv[1], open(sys.argv[2]).read()
-          found = re.search(r'constrains the platform tag to "(manylinux|musllinux)_(\d+)_(\d+)_x86_64"', text)
-          assert found, f"no platform constraint reported for {whl}"
-          family, version = found.group(1), (int(found.group(2)), int(found.group(3)))
-          limit = {"manylinux": (2, 17), "musllinux": (1, 2)}[family]
-          assert family in whl and version <= limit, f"{whl}: needs {family}_{version}, limit {limit}"
-          PY
-          done
+          "$py" -m pip install --disable-pip-version-check "pyelftools>=0.31,<1"
+          "$py" .github/scripts/check_linux_wheel_tags.py dist/*.whl

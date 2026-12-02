@@ -8,8 +8,8 @@
   the `pypi` environment's token after the release assets are checked against `SHA256SUMS`.
 - **No macOS wheels after 0.5.1**: CLB has no macOS runner. macOS installs build from the source
   distribution (a Rust toolchain is required).
-- The Linux wheel container checks (manylinux2014 image, Alpine) are replaced by an `auditwheel`
-  check of the wheels' platform tags, since the CLB Linux runner has no Docker.
+- The Linux wheel container checks (manylinux2014 image, Alpine) are replaced by a direct ELF
+  check of the wheels' needed libraries and GLIBC versions, since the CLB Linux runner has no Docker.
 - The wheel's licence metadata is now `MIT AND ISC`, the same expression as the crate: the wheel
   compiles the embedded freestiler-core source (MIT AND ISC). It said `MIT` before. The smoke test
   checks the expression and the freestiler licence texts.
