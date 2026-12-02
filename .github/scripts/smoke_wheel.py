@@ -29,3 +29,10 @@ licences = {n.rsplit("/", 1)[-1] for n in wheel.namelist() if ".dist-info/licens
 missing = {"THIRD-PARTY-NOTICES.md", "ras-commander-LICENSE.txt", "ras-commander-fast-hdf-LICENSE.txt"} - licences
 assert not missing, f"wheel licence files missing: {missing}"
 print(sys.version.split()[0], native.__version__, native.API_VERSION, native.ENGINE_COMMIT)
+
+# The wheel's licence expression matches the crate's (Cargo.toml, "MIT AND ISC").
+metadata = next(n for n in wheel.namelist() if n.endswith(".dist-info/METADATA"))
+expressions = [line.split(":", 1)[1].strip() for line in wheel.read(metadata).decode().splitlines()
+               if line.startswith("License-Expression:")]
+assert expressions == ["MIT AND ISC"], f"wheel License-Expression: {expressions}"
+assert {"freestiler-ISC.txt", "freestiler-MIT.txt"} <= licences, "wheel lacks the freestiler licence texts"

@@ -9,7 +9,10 @@ description = "Native (Rust) HEC-RAS HDF engine for ras-commander"
 readme = "PYPI_README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]
-license = "MIT"
+# The same SPDX expression as Cargo.toml: our code is MIT; the wheel also compiles the
+# embedded freestiler-core source (MIT AND ISC, vendor/freestiler-core), whose texts
+# are in licenses/. .github/scripts/smoke_wheel.py checks the two stay equal.
+license = "MIT AND ISC"
 authors = [{ name = "CLB Engineering Corporation" }]
 keywords = ["HEC-RAS", "HDF5", "hydraulics", "ras-commander", "rust"]
 classifiers = [
