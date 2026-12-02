@@ -41,7 +41,7 @@ license-files = ["licenses/*"]
 
 [project.urls]
 Homepage = "https://github.com/gpt-cmdr/ras-commander-fast-hdf"
-Documentation = "https://rascommander.info/ras/native-engine/"
+Documentation = "https://rascommander.info/engines/fast-hdf/"
 Source = "https://github.com/gpt-cmdr/ras-commander-fast-hdf"
 Issues = "https://github.com/gpt-cmdr/ras-commander-fast-hdf/issues"
 Changelog = "https://github.com/gpt-cmdr/ras-commander-fast-hdf/blob/main/CHANGELOG.md"

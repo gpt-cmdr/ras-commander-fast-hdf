@@ -52,7 +52,7 @@ renamed. ras-commander 0.114.0 and later accept `API_VERSION` 11 and 12; release
   other shapes (iteration lookups, starting differences) stay refused, with the reason. Values
   stay literal; the Arrow summary layers equal ras-commander's h5py
   `get_mesh_summary_output(include_geometry=False)` on every qualified variable of the corpus
-  (see [mesh-results.md](docs/reference/mesh-results.md)). A summary with a stored `Location`,
+  (see [mesh-results.md](docs/fast-hdf/reference/mesh-results.md)). A summary with a stored `Location`,
   and the labelled water-surface rules, are unchanged. Additive within the extension API.
 - Read HEC-RAS 5.0.x mesh inventories from the legacy `Names` dataset when
   `Attributes` is absent. Preserve stored row order and inventory provenance;
@@ -147,7 +147,7 @@ Release wheels now include the `python-arrow` feature (`arrow_layer`, `layer_cat
   `is_ghost_cell`; `LayerOptions::summary_time_days` adds the stored Time row
   (`<slug>_time_days`) to timed summary layers; `ArrowLayer::omitted` reports the cells left
   out of `mesh_cells`. Defaults are unchanged.
-- Final n Values raster (`FinalManningsModel`) and gridded precipitation rasters (`PrecipitationSteps`, `precipitation_grid_info`): additive, `API_VERSION` stays 11. Identical to RAS Mapper 7.0.1 and to ras2cng on the models listed in [the reference page](docs/reference/land-cover-precipitation.md).
+- Final n Values raster (`FinalManningsModel`) and gridded precipitation rasters (`PrecipitationSteps`, `precipitation_grid_info`): additive, `API_VERSION` stays 11. Identical to RAS Mapper 7.0.1 and to ras2cng on the models listed in [the reference page](docs/fast-hdf/reference/land-cover-precipitation.md).
 
 ## 0.2.5 (2026-10-30)
 

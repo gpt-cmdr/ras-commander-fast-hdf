@@ -12,7 +12,7 @@ description = "Native, read-only HEC-RAS project, plan and HDF5 results engine i
 # crates.io dependency and is not part of this package.
 license = "MIT AND ISC"
 repository = "https://github.com/gpt-cmdr/ras-commander-fast-hdf"
-homepage = "https://rascommander.info/fasthdf/"
+homepage = "https://rascommander.info/engines/fast-hdf/"
 documentation = "https://docs.rs/ras-commander-fast-hdf"
 readme = "README.md"
 keywords = ["hec-ras", "hdf5", "hydraulics", "flood", "hydrology"]

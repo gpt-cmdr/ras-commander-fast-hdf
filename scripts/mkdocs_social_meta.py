@@ -10,9 +10,9 @@ scripts/generate_logos.py and scripts/render_logo_png.ps1.
 from html import escape
 from urllib.parse import urljoin
 
-SOCIAL_IMAGE = "images/logo/ras-commander-fast-hdf_social.png"
+SOCIAL_IMAGE = "images/logo/ras-commander-rust-engines_social.png"
 SOCIAL_IMAGE_SIZE = (1200, 627)
-SOCIAL_IMAGE_ALT = "RAS Commander Fast-HDF: Native Rust HDF Engine"
+SOCIAL_IMAGE_ALT = "RAS Commander Rust Engines"
 
 
 def on_post_page(output, page, config, **kwargs):
