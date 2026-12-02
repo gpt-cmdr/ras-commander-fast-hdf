@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Continuous integration and the release workflow run on CLB's self-hosted Windows and Linux
+  runners only; no job uses a GitHub-hosted runner. Pull requests from forks no longer run CI.
+  The GitHub Release is created by `scripts/github_release.py`, and PyPI uploads use `twine` with
+  the `pypi` environment's token after the release assets are checked against `SHA256SUMS`.
+- **No macOS wheels after 0.5.1**: CLB has no macOS runner. macOS installs build from the source
+  distribution (a Rust toolchain is required).
+- The Linux wheel container checks (manylinux2014 image, Alpine) are replaced by a direct ELF
+  check of the wheels' needed libraries and GLIBC versions, since the CLB Linux runner has no Docker.
+- The wheel's licence metadata is now `MIT AND ISC`, the same expression as the crate: the wheel
+  compiles the embedded freestiler-core source (MIT AND ISC). It said `MIT` before. The smoke test
+  checks the expression and the freestiler licence texts.
+
 ## 0.5.1 (2026-11-24)
 
 A build-only release for Rust consumers of the `arrow` feature. The code is unchanged: the

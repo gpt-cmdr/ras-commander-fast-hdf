@@ -33,12 +33,23 @@ first, then the ras-commander version that requires it. A release that keeps
 Never publish a wheel built from a dirty tree; its `ENGINE_COMMIT` would not
 identify the source.
 
+## Runners
+
+Every release job runs on CLB Engineering's self-hosted runners: the wheels on
+the Windows and Linux runners, everything else on the Linux runner. No job uses a
+GitHub-hosted runner. CLB has no macOS runner, so releases after 0.5.1 carry
+Windows and Linux wheels only; macOS installs build from the source distribution.
+The Linux runner has no `gh` CLI or Docker: `scripts/github_release.py` creates
+the GitHub Release through the REST API (draft first, published only after every
+asset uploads) and `twine` uploads to PyPI.
+
 ## PyPI
 
-The release workflow's PyPI job runs only when the repository variable
-`PUBLISH_PYPI` is `true`. It uses PyPI trusted publishing (no stored token) once
-the PyPI project trusts this repository's `release.yml` workflow and the `pypi`
-environment. Until then, upload the files from the GitHub Release by hand:
+The release workflow's `pypi` job runs only when the repository variable
+`PUBLISH_PYPI` is `true`. It downloads the published GitHub Release's assets,
+checks them against its `SHA256SUMS`, and uploads the wheels and the source
+distribution with `twine` and the `PYPI_API_TOKEN` secret of the `pypi`
+environment. By hand, from the GitHub Release files:
 
 ```bash
 python -m twine upload dist/*

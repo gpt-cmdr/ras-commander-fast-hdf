@@ -1,7 +1,11 @@
 name: Release
 
 # Push a tag vX.Y.Z on a qualified commit of main (see docs/releasing.md).
-# Windows and Linux wheels build on CLB's self-hosted Slurm runners; macOS on GitHub-hosted.
+# Every job runs on CLB's self-hosted runners; there is no GitHub-hosted job or fallback.
+# Windows and Linux (manylinux2014, musllinux_1_2) wheels only: there is no CLB macOS
+# runner, so macOS wheels are no longer built (0.5.1 was the last release with one).
+# The CLB Linux runner has no gh CLI or Docker, so publication uses
+# scripts/github_release.py for the GitHub Release and twine for PyPI.
 on:
   push:
     tags: ['v*']
@@ -38,8 +42,6 @@ jobs:
             runs_on: '["self-hosted", "Windows", "X64", "clb-ci-windows"]'
           - os: linux
             runs_on: '["self-hosted", "Linux", "X64", "clb-ci-linux"]'
-          - os: macos
-            runs_on: '["macos-15"]'
     runs-on: ${{ fromJSON(matrix.runs_on) }}
     timeout-minutes: 120
     steps:
@@ -58,8 +60,15 @@ jobs:
       # Self-hosted Windows images can preset CARGO_HOME with rustup already
       # installed; the toolchain action then skips adding Cargo's bin to PATH.
       - name: Cargo on PATH
+        if: runner.os != 'Windows'
         shell: bash
         run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+      - name: Cargo on Windows PATH
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          echo %CARGO_HOME%\bin>>"%GITHUB_PATH%"
+          "%CARGO_HOME%\bin\cargo.exe" --version
       - uses: actions/setup-python@v6
         id: py
         with:
@@ -127,38 +136,57 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        id: py
+        with:
+          python-version: "3.13"
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
           merge-multiple: true
           path: dist
       - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS
+        run: cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          files: dist/*
-          body: See [CHANGELOG.md](https://github.com/gpt-cmdr/ras-commander-fast-hdf/blob/main/CHANGELOG.md).
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          "${{ steps.py.outputs.python-path }}" scripts/github_release.py create
+          --tag "$RELEASE_TAG" --dir dist
+          --notes "See [CHANGELOG.md](https://github.com/gpt-cmdr/ras-commander-fast-hdf/blob/main/CHANGELOG.md)."
 
   pypi:
-    # GitHub-hosted: the publish action runs in a Docker container. Opt-in: set the repository variable PUBLISH_PYPI to "true" once PyPI trusts
-    # this workflow (trusted publishing) or the pypi environment has PYPI_API_TOKEN.
+    # Opt-in: set the repository variable PUBLISH_PYPI to "true"; the pypi environment holds
+    # PYPI_API_TOKEN. Uploads the assets of the published GitHub Release after checking them
+    # against its SHA256SUMS, so PyPI receives exactly what the release carries.
     if: ${{ vars.PUBLISH_PYPI == 'true' && !inputs.crates_only }}
     needs: [github-release]
-    runs-on: ubuntu-latest
+    runs-on: ["self-hosted", "Linux", "X64", "clb-ci-linux"]
     environment: pypi
     permissions:
-      id-token: write
+      contents: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        id: py
         with:
-          pattern: dist-*
-          merge-multiple: true
-          path: dist
-      - uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
+          python-version: "3.13"
+      - name: Verify tagged release assets
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: '"${{ steps.py.outputs.python-path }}" scripts/github_release.py download --tag "$RELEASE_TAG" --dir "$RUNNER_TEMP/artifacts"'
+      - name: Upload to PyPI
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          py="${{ steps.py.outputs.python-path }}"
+          mkdir "$RUNNER_TEMP/pypi-dist"
+          cp "$RUNNER_TEMP"/artifacts/*.whl "$RUNNER_TEMP"/artifacts/*.tar.gz "$RUNNER_TEMP/pypi-dist/"
+          "$py" -m pip install --disable-pip-version-check twine==7.0.0
+          "$py" -m twine check --strict "$RUNNER_TEMP"/pypi-dist/*
+          "$py" -m twine upload --non-interactive "$RUNNER_TEMP"/pypi-dist/*
 
   crates:
     # Opt-in like pypi: set the repository variable PUBLISH_CRATES to "true" and give the
@@ -166,7 +194,7 @@ jobs:
     # Runs after the GitHub Release, or alone with workflow_dispatch crates_only=true.
     if: ${{ always() && vars.PUBLISH_CRATES == 'true' && (needs.github-release.result == 'success' || inputs.crates_only) }}
     needs: [github-release]
-    runs-on: ubuntu-latest
+    runs-on: ["self-hosted", "Linux", "X64", "clb-ci-linux"]
     environment: crates-io
     steps:
       - uses: actions/checkout@v5
@@ -178,6 +206,9 @@ jobs:
           crate=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           test "v$crate" = "$RELEASE_TAG" || { echo "tag $RELEASE_TAG != v$crate"; exit 1; }
       - uses: dtolnay/rust-toolchain@stable
+      - name: Cargo on PATH
+        shell: bash
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
       - run: cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

@@ -82,20 +82,21 @@ maturin build --release --locked --out ../dist-musl \
     --zig --target x86_64-unknown-linux-musl --compatibility musllinux_1_2
 ```
 
-CI installs both in containers (an old-glibc manylinux2014 image and Alpine)
-and smoke-tests them.
+CI checks both wheels' platform tags by reading their ELF files (needed libraries and
+GLIBC symbol versions; the CLB Linux runner has no Docker for old-glibc or Alpine containers).
 
 ## Continuous integration
 
-Pushes and pull requests run on CLB Engineering's self-hosted runners (a
-Slurm-scheduled pool for Linux and a disposable Windows VM). Pull requests
-from forks never reach them; they run on GitHub-hosted runners instead. Each
+Pushes and pull requests run on CLB Engineering's self-hosted runners only (a
+Slurm-scheduled pool for Linux and a disposable Windows VM); no job uses a
+GitHub-hosted runner. Pull requests from forks do not run: a maintainer re-runs
+them from a branch in this repository. Each
 run tests the pure-Rust engine profiles, the extension, the vendored source
 (`scripts/vendor_sources.py --check`) and the licence
 notices, packages the crate (`cargo publish --locked --dry-run`), then builds
 the Windows and Linux wheels and smoke-tests them on Python 3.10 and
-3.13. macOS runs only for releases or when requested (`include_macos`).
-Tagged releases build all three wheels (`.github/workflows/release.yml`).
+3.13. There is no macOS lane. Tagged releases build the Windows and Linux
+wheels (`.github/workflows/release.yml`).
 
 ## The crate alone
 

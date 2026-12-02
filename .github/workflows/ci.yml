@@ -1,20 +1,14 @@
 name: CI
 
-# Linux pushes and pull requests run on CLB's self-hosted Slurm runners.
-# Windows uses GitHub-hosted runners: the CLB Windows image currently loses Rust
-# proxies during toolchain setup. Pull requests from forks also use GitHub-hosted
-# runners. macOS is GitHub-hosted
-# and runs only on release tags or when requested with include_macos.
+# Every job runs on CLB's self-hosted runners (Windows and Linux); there is no
+# GitHub-hosted job or fallback, and no macOS lane (CLB has no macOS runner).
+# Pull requests from forks do not run, so untrusted code never reaches a CLB
+# runner; a maintainer re-runs them from a branch in this repository.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      include_macos:
-        description: "Also build and test the macOS wheel"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -30,15 +24,16 @@ env:
 jobs:
   test:
     name: ${{ matrix.os }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.include_macos && '["ubuntu-latest", "windows-latest", "macos-15"]' || '["ubuntu-latest", "windows-latest"]') }}
         include:
-          - os: ubuntu-latest
-            self_hosted: '["self-hosted", "Linux", "X64", "clb-ci-linux"]'
-    # Fork pull requests -> GitHub-hosted matrix.os; otherwise the self-hosted labels.
-    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && format('["{0}"]', matrix.os) || matrix.self_hosted || format('["{0}"]', matrix.os)) }}
+          - os: linux
+            runner: [self-hosted, Linux, X64, clb-ci-linux]
+          - os: windows
+            runner: [self-hosted, Windows, X64, clb-ci-windows]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
@@ -149,6 +144,10 @@ jobs:
       - name: Embedded third-party source matches vendor/PROVENANCE.json
         shell: bash
         run: '"${{ steps.py313.outputs.python-path }}" scripts/vendor_sources.py --check'
+      - name: Release helper tests
+        if: runner.os == 'Linux'
+        shell: bash
+        run: '"${{ steps.py313.outputs.python-path }}" -m unittest discover -s scripts -p test_github_release.py'
       - name: Licence notices are current
         if: runner.os == 'Linux'
         shell: bash
@@ -210,32 +209,29 @@ jobs:
           if-no-files-found: error
 
   linux-compat:
-    # Install the Linux wheels where they must run: an old-glibc manylinux2014
-    # image and Alpine (musl). GitHub-hosted: containers need Docker.
-    name: Linux wheel on ${{ matrix.name }}
+    # The Linux wheels must carry valid manylinux2014 / musllinux_1_2 tags. The CLB
+    # Linux runner has no Docker, so this reads the wheels' ELF files directly (needed
+    # libraries and GLIBC symbol versions) instead of installing them in old-glibc and
+    # Alpine containers. auditwheel is not used: its host library lookup fails on the runner.
+    name: Linux wheel platform tags
     needs: test
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: manylinux2014 (glibc 2.17)
-            image: quay.io/pypa/manylinux2014_x86_64
-            artifact: wheel-Linux
-            python: /opt/python/cp310-cp310/bin/python
-          - name: Alpine (musl)
-            image: python:3.12-alpine
-            artifact: wheel-Linux-musl
-            python: python3
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-python@v6
+        id: py
+        with:
+          python-version: "3.13"
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
+          pattern: wheel-Linux*
           path: dist
-      # Only the smoke test runs in the container: the actions themselves need a
-      # newer glibc than manylinux2014's CentOS 7 base.
-      - name: Smoke test in ${{ matrix.image }}
+          merge-multiple: true
+      - name: Linux wheel platform tags
+        shell: bash
         run: |
-          docker run --rm -v "$PWD":/w -w /w ${{ matrix.image }} sh -c \
-            '${{ matrix.python }} -m pip install dist/*.whl && ${{ matrix.python }} -I .github/scripts/smoke_wheel.py dist ${{ github.sha }}'
+          py="${{ steps.py.outputs.python-path }}"
+          "$py" -m pip install --disable-pip-version-check "pyelftools>=0.31,<1"
+          "$py" .github/scripts/check_linux_wheel_tags.py dist/*.whl
