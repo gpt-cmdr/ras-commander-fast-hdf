@@ -281,7 +281,7 @@ These apply to every typed binding below.
 ```python
 numeric_capability(path, dataset_path)
 temporal_reduce(path, dataset_path, offset=None, threshold=None,
-                max_block_bytes=16 << 20, threads=None, parallel=True)
+                max_block_bytes=16 << 20, threads=None, parallel=True, *, magnitude=False)
 raw_crs_evidence(path)
 typed_group_attributes(path, group="/")
 mesh_inventory(path, max_bytes=67108864)
@@ -313,6 +313,11 @@ per-variable capability, legacy `results` and `output_blocks` with
 `extra_group`, `duplicate_attribute_name` and `invalid_name`; inventory disagreement raises
 `CorruptDataError`, never a partial successful inventory. Steady absence versus
 unsupported layouts and block corruption follow engine capabilities.
+
+`magnitude=True` takes the absolute value of each float32 sample before applying
+any offset, clipping or threshold. NaN and infinities remain missing, and equal
+magnitudes retain the first row index. The dictionary and the bounded row-block
+read plan have the same shape as for a signed reduction.
 
 `temporal_reduce` uses the engine's `output.chunk_shape` and `output.values`
 rows/maximum length, without a second `numeric_capability` query. `chunk_shape` `None`

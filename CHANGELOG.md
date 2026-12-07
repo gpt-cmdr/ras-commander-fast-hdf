@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Read fixed-width compound tables from HEC-RAS 2025 beta build 0.1.0.5048
+  through the `ras8_results` stored family. This includes culvert barrels,
+  2D flow area attributes, and the other qualified boundary, geometry and log tables.
+- Add `HdfSession.read_ras8_face_lines` to assemble face lines from stored node
+  coordinates and interior points in face order.
+- Add the keyword-only `magnitude=True` option to `temporal_reduce` for signed
+  series such as face velocity. The extension API remains 12. Existing calls
+  keep the same behavior and return shape.
+
 ## 0.5.1 (2026-11-24)
 
 A build-only release for Rust consumers of the `arrow` feature. The code is unchanged: the

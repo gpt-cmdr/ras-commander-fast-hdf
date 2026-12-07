@@ -22,6 +22,23 @@ Qualified: pipe network/conduit/node/inlet arrays and property tables (6.6 plan/
 
 `output_block_inventory` and `read_output_block` read exact stored envelopes under every non-Base unsteady Output Block, including DSS Hydrograph/Profile/Adaptive and Computation Block. These are typed storage envelopes, not a claim that every contained 1D/structure/mesh layout has domain qualification. 1D and structure semantics are covered by the 1D families ([one-d.md](one-d.md)). Numeric reads accept strict rank-matching positive-step slices, preserving dtype and bits; no clipping. Text/compound reads are whole-table. Unknown datatypes remain Unsupported.
 
+## Ras8 result tables
+
+`ras8_results` requires `Plan Data` to report `Software Version = 0.1.0.5048-dev`
+and `Results/Output Blocks/Base Output/Time` to be a one-dimensional float64
+dataset. The inventory covers the observed rank-one compound tables for boundary
+condition lines and payloads, 2D flow area attributes, mesh property-table input
+signatures, mesh topology attributes, culvert barrels and their barrel and opening
+types, and the prepare and compute log structures.
+
+`read_family_dataset(path, "ras8_results", dataset)` returns the standard
+compound envelope. It retains the stored record bytes, field order and offsets,
+and each member's type and string padding. A caller reproducing h5py's NumPy view
+uses the declared member types and applies HDF5's fixed-string conversion to
+NULLPAD. The family exposes literal tables and makes no claims about hydraulic
+links, units or CRS. See [Ras8 face lines](sessions.md#ras8-face-lines) for the
+separate geometry reader.
+
 ## Time axes
 
 Each series checks its own block's stored Time row count. Time must be finite non-decreasing floating-point values with an explicit `Time` attribute equal to `days` (case-insensitive, observed `days`/`Days`); repeated times are preserved without interval or derivative semantics; optional timestamp arrays must have the same shape and decode as fixed text. Raw DSS timestamps are preserved through the output-block reader: some DSS files use second-resolution strings even in the `(ms)` dataset. This reader does not parse/cross-validate calendar strings or invent an epoch/time zone; it does not claim the Base Output civil-time parser accepts those strings. Reference one-row tables without proven time alignment are labelled `one_row_unqualified`, retaining literal stored values without snapshot/extreme semantics or a time group. A summary exposes time row 1 only if that row exists and is explicitly labelled Time; inconsistent extra row labels are retained as source attributes without synthesizing a row.

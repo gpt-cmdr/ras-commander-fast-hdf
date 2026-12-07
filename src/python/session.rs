@@ -9,6 +9,25 @@ use std::{
     sync::{Mutex, MutexGuard, PoisonError},
 };
 macro_rules! dict { ($py:expr, $($k:expr => $v:expr),* $(,)?) => {{ let d=PyDict::new($py); $(d.set_item($k,$v)?;)* d }}; }
+fn packed_lines<'py>(
+    py: Python<'py>,
+    lines: crate::mesh::PackedLines,
+) -> PyResult<Bound<'py, PyDict>> {
+    let rows = lines.coordinates.len();
+    let coordinates =
+        ndarray::Array2::from_shape_vec((rows, 2), lines.coordinates.into_flattened())
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+    let offsets = lines
+        .offsets
+        .into_iter()
+        .map(|n| i64::try_from(n).map_err(|_| PyValueError::new_err("coordinate count overflow")))
+        .collect::<PyResult<Vec<_>>>()?;
+    Ok(dict!(py,
+        "coordinates"=>coordinates.into_pyarray(py),
+        "offsets"=>offsets.into_pyarray(py),
+        "face_ids"=>lines.face_ids.into_pyarray(py)))
+}
+
 #[pyclass]
 pub(crate) struct HdfSession {
     inner: Mutex<Option<ReadOnlyHdfSession>>,
@@ -146,21 +165,20 @@ impl HdfSession {
     ) -> PyResult<Bound<'py, PyDict>> {
         crate::python::panic_guard::guard(|| {
             let lines = self.with(py, |s| s.read_mesh_face_lines(area, max_bytes))?;
-            let rows = lines.coordinates.len();
-            let coordinates =
-                ndarray::Array2::from_shape_vec((rows, 2), lines.coordinates.into_flattened())
-                    .map_err(|e| PyValueError::new_err(e.to_string()))?;
-            let offsets = lines
-                .offsets
-                .into_iter()
-                .map(|n| {
-                    i64::try_from(n).map_err(|_| PyValueError::new_err("coordinate count overflow"))
-                })
-                .collect::<PyResult<Vec<_>>>()?;
-            Ok(dict!(py,
-                "coordinates"=>coordinates.into_pyarray(py),
-                "offsets"=>offsets.into_pyarray(py),
-                "face_ids"=>lines.face_ids.into_pyarray(py)))
+            packed_lines(py, lines)
+        })
+    }
+    /// Ras8 face lines in the same packed array layout as read_mesh_face_lines.
+    #[pyo3(signature=(area,max_bytes=crate::hdf::DEFAULT_READ_MAX_BYTES))]
+    fn read_ras8_face_lines<'py>(
+        &self,
+        py: Python<'py>,
+        area: &str,
+        max_bytes: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        crate::python::panic_guard::guard(|| {
+            let lines = self.with(py, |s| s.read_ras8_face_lines(area, max_bytes))?;
+            packed_lines(py, lines)
         })
     }
     /// Test hook (feature `test-hooks`): panic inside an engine call while the

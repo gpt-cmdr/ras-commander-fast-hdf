@@ -27,6 +27,20 @@ The committed fixtures under `tests/fixtures` are small synthetic HDF5 files (ea
 manifest of SHA-256 hashes), excerpts of public HEC-RAS example results, and
 malformed files that must fail with a typed error rather than crash.
 
+Pull requests run formatting and the pure Rust engine tests in a five-minute
+job. Main and manual runs also run the export, wheel and platform matrices.
+
+### Ras8 parity
+
+Build and install the wheel in a Python environment with h5py, pytest, and the
+ras-commander `feature/ras8-api` adapter. Run
+`python -m pytest -q -s tests/test_ras8_equivalence.py` to compare the synthetic
+fixture with h5py and test refusals for invalid face topology. Set
+`RAS8_TULSA_RESULT` to the result of HEC's public Culverts Example - Tulsa to
+include real-file parity. The suite checks compound bytes and layout, packed
+lines, and magnitude reductions against ras-commander's float32 reference.
+These wheel parity tests run separately from pull request CI.
+
 ### Real-file tests
 
 Tests that need full HEC-RAS models are `#[ignore]`d by default and read their
