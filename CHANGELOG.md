@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 (2026-12-07)
+
+Adds native reads for HEC-RAS 2025 result tables and face lines, plus
+magnitude reductions for signed time series. The extension `API_VERSION`
+stays 12 and the engine API stays 10. ras-commander versions that accept
+0.5.x also accept 0.5.2.
 
 - Read fixed-width compound tables from HEC-RAS 2025 beta build 0.1.0.5048
   through the `ras8_results` stored family. This includes culvert barrels,
