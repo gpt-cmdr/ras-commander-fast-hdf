@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Documentation: [Source provenance](docs/reference/provenance.md) now credits
+  Mallory Rodrigue as the original author of the extension's numeric reads,
+  mesh cell assembly, PMTiles export and tile-ring repair
+  ([ras-commander#549](https://github.com/gpt-cmdr/ras-commander/pull/549)).
+  It also maps each capability to its current source file. No code or behavior
+  changes.
+
 ## 0.5.2 (2026-12-07)
 
 Adds native reads for HEC-RAS 2025 result tables and face lines, plus

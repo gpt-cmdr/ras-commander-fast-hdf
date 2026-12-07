@@ -23,6 +23,30 @@ The Python extension (`ras_commander._fast_hdf`) was previously maintained in
 ras-commander's `rust/fast-hdf` directory and moved here together with the engine. It is
 now the `python` feature of the same crate; `python/` holds only the Python packaging.
 
+### Original authorship of the extension kernels
+
+Mallory Rodrigue ([@MalRodrigue](https://github.com/MalRodrigue)) wrote the first version
+of the extension in ras-commander, proposed in
+[ras-commander#549](https://github.com/gpt-cmdr/ras-commander/pull/549) ("Add optional
+Rust HDF reads, mesh polygons and PMTiles export"). Her commits reached ras-commander's
+`rust/fast-hdf` directory and moved here with
+[ras-commander#627](https://github.com/gpt-cmdr/ras-commander/pull/627). This repository
+started from a snapshot, so its Git history does not show her authorship; this section
+records it. The current code descends from that work as follows.
+
+| Capability in ras-commander#549 | Where it lives now |
+|---|---|
+| `read_numeric` and `read_numeric_batch`: exact numeric HDF reads (dtype, shape and bytes preserved) | `src/python/reader.rs`, now over the engine session in `src/hdf/` |
+| `assemble_cells`: mesh cell rings from faces, with curved faces, ghost-cell omission and source-ring validation | `src/mesh.rs` (engine) and `src/python/mesh.rs` (binding) |
+| `write_pmtiles`: direct multilayer PMTiles export through freestiler | `src/python/tiles.rs` and `src/python/tile_engine.rs` |
+| Repair of rings made invalid by tile quantization, keeping source IDs | `src/python/tile_repair.rs` |
+| Decoded real quantization failures used as regression fixtures | `tests/fixtures/python/quantized_regressions.json` |
+| The Rust unit tests for these kernels | `src/mesh.rs` and `src/python/tile_repair.rs`. One test was renamed to `ring_drops_consecutive_duplicates_and_keeps_collinear_vertices` when ring assembly began dropping consecutive duplicate vertices. |
+
+Later changes added the panic guard, session reuse, strict and diagnostic mesh modes,
+columnar PMTiles properties and the Arrow exports. The PMTiles writer needs the `python`
+feature; the pure-Rust engine features do not include it.
+
 ## HDF5 reader
 
 HDF5 decoding uses the `hdf5-reader` and `hdf5-core` crates 0.12.1 from
