@@ -171,16 +171,28 @@ memory; upstream freestiler spools encoded tile chunks to temporary storage. The
 adapter supplies a staged output path and atomically publishes it after success; the
 underlying PMTiles writer also stages archive assembly before replacing its destination.
 
-The native tile orchestrator uses freestiler's assignment, clipping, MVT, compression and
-PMTiles writer kernels, inserting an integer-grid topology repair before compression. Real
-BaldEagle exports exposed rounding-induced backtracking spikes and self-intersections
-despite valid source polygons. Simple single-ring features bypass overlay; pathological or
-multipart rings are reconstructed with `i_overlay` using nonzero winding. Splits remain
-parts of the same feature with unchanged IDs and property tags. Repair operates on the
-final tile grid, avoiding a second projection or quantization. Processing uses batches of
-32 tiles and spools compressed output. Eight decoded real failures, with source
-mesh/cell/tile metadata, are kept as compact Rust regression fixtures in
-`tests/fixtures/python/quantized_regressions.json`.
+#### Tile-ring repair
+
+The exporter calls freestiler's `generate_pmtiles` for tile assignment, clipping, MVT
+encoding, compression and the PMTiles writer (`src/python/tile_engine.rs`). Its
+quantization removes consecutive duplicate vertices and exact out-and-back spikes
+(`A -> B -> A`). It does **not** repair other rounding defects.
+
+Real BaldEagle exports showed backtracking and self-intersecting rings after quantization,
+although the source polygons were valid. Eight decoded failures, with their source mesh,
+cell and tile, are kept in `tests/fixtures/python/quantized_regressions.json`. The current
+quantization leaves all eight rings unchanged, so they are still not simple. To check
+this, map each fixture ring back to longitude and latitude so that it quantizes to the
+same integers, then pass it to `quantize_polygon_or_dot`.
+
+An integer-grid repair for these rings is in `src/python/tile_repair.rs`. It came from
+ras-commander#549. The repair works on the final tile grid, so there is no second
+projection or quantization. A simple single-ring feature passes through unchanged. Other
+rings are rebuilt with `i_overlay` using the nonzero fill rule. Each part of a split keeps
+the feature's ID and property tags. The exporter does not call this repair yet: the module
+compiles only for its tests, which cover the eight fixtures and a whole encoded tile. Until
+the repair is restored to the export path, some features in an archive can have
+self-intersecting rings at some zooms.
 
 ## Threads
 

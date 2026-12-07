@@ -6,8 +6,15 @@
   Mallory Rodrigue as the original author of the extension's numeric reads,
   mesh cell assembly, PMTiles export and tile-ring repair
   ([ras-commander#549](https://github.com/gpt-cmdr/ras-commander/pull/549)).
-  It also maps each capability to its current source file. No code or behavior
-  changes.
+  It also maps each capability to its current source file.
+- The integer-grid tile-ring repair (`src/python/tile_repair.rs`) from #549 was
+  not compiled anywhere, so its tests, including the eight decoded BaldEagle
+  quantization failures, did not run. It now compiles for its tests, with a new
+  test that repairs a whole encoded tile. The PMTiles export still does not
+  call it, so the wheel's behavior is unchanged.
+  [Tile-ring repair](docs/reference/extension-contract.md#tile-ring-repair)
+  now says so: freestiler's quantization leaves all eight fixture rings
+  self-intersecting.
 
 ## 0.5.2 (2026-12-07)
 

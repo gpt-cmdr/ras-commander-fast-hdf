@@ -215,6 +215,47 @@ mod tests {
         assert_eq!(parse(&encode(&repaired).unwrap()).unwrap(), repaired);
     }
     #[test]
+    fn encoded_tile_repair_keeps_feature_identity_and_tags() {
+        use crate::freestiler_core::mvt::{Layer, TileFeature};
+        // The g11 cell 1041 spike as a whole MVT tile, beside a valid square.
+        let spike = points(&[(735, 4106), (737, 4106), (736, 4106), (735, 4107)]);
+        let square = points(&[(0, 0), (8, 0), (8, 8), (0, 8)]);
+        assert!(simple(&square) && area(&square) > 0);
+        let feature = |id, ring: &Vec<IntPoint>| TileFeature {
+            id: Some(id),
+            tags: vec![0, id as u32],
+            r#type: Some(GeomType::Polygon as i32),
+            geometry: encode(std::slice::from_ref(ring)).unwrap(),
+        };
+        let tile = Tile {
+            layers: vec![Layer {
+                name: "mesh_cells".into(),
+                features: vec![feature(1041, &spike), feature(7, &square)],
+                version: 2,
+                ..Default::default()
+            }],
+        };
+        let repaired = Tile::decode(repair(tile.encode_to_vec()).unwrap().as_slice()).unwrap();
+        let features = &repaired.layers[0].features;
+        assert_eq!(features.len(), 2);
+        assert_eq!(
+            (features[0].id, features[0].tags.clone()),
+            (Some(1041), vec![0, 1041])
+        );
+        let rings = parse(&features[0].geometry).unwrap();
+        assert!(rings.iter().all(|r| simple(r)));
+        // A tile with only valid single rings is returned byte for byte.
+        assert_eq!(features[1], tile.layers[0].features[1]);
+        let valid = Tile {
+            layers: vec![Layer {
+                features: vec![feature(7, &square)],
+                ..tile.layers[0].clone()
+            }],
+        };
+        let bytes = valid.encode_to_vec();
+        assert_eq!(repair(bytes.clone()).unwrap(), bytes);
+    }
+    #[test]
     fn intersection_splits_without_dropping_identity() {
         let ring = points(&[(0, 0), (4, 4), (0, 4), (4, 0)]);
         let repaired = repair_rings(vec![ring]).unwrap();
@@ -237,8 +278,10 @@ mod tests {
     fn real_g01_g11_quantization_regressions() {
         // Eight failures decoded from actual BaldEagle g01/g11 tile archives.
         // Keep metadata in this compact fixture so source cell/tile is auditable.
-        let samples: serde_json::Value =
-            serde_json::from_str(include_str!("../../tests/fixtures/python/quantized_regressions.json")).unwrap();
+        let samples: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/python/quantized_regressions.json"
+        ))
+        .unwrap();
         for sample in samples.as_array().unwrap() {
             let geometry = &sample["geometry"];
             let polygons = if geometry["type"] == "MultiPolygon" {
