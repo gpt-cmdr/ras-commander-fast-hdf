@@ -14,7 +14,7 @@ use std::time::Instant;
 /// `storage_chunk_bytes`, `chunk_cache_bytes`) and per-stage timings.
 #[pyfunction]
 #[pyo3(signature=(path, dataset_path, offset=None, threshold=None,
-                  max_block_bytes=16 << 20, threads=None, parallel=true))]
+                  max_block_bytes=16 << 20, threads=None, parallel=true, *, magnitude=false))]
 #[allow(clippy::too_many_arguments)]
 pub fn temporal_reduce<'py>(
     py: Python<'py>,
@@ -25,6 +25,7 @@ pub fn temporal_reduce<'py>(
     max_block_bytes: u64,
     threads: Option<usize>,
     parallel: bool,
+    magnitude: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
     crate::python::panic_guard::guard(|| {
         if max_block_bytes == 0 {
@@ -46,7 +47,8 @@ pub fn temporal_reduce<'py>(
                         .with_offset(offset)
                         .with_threshold(threshold)
                         .with_max_block_bytes(max_block_bytes)
-                        .with_parallel(parallel),
+                        .with_parallel(parallel)
+                        .with_magnitude(magnitude),
                 )
             })
             .map_err(err)?;

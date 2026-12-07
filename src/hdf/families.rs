@@ -35,6 +35,8 @@ pub enum ReadFamily {
     /// Elevation` and the RASMapper mapping-cache `.../Processed Data/Profile (Horizontal)/
     /// FacePoint Elevation`.
     MeshCornerElevations,
+    /// Stored compound tables in qualified Ras8 result files.
+    Ras8Results,
 }
 pub const READ_FAMILIES: &[ReadFamily] = &[
     ReadFamily::PipeGeometry,
@@ -54,6 +56,7 @@ pub const READ_FAMILIES: &[ReadFamily] = &[
     ReadFamily::EventConditions,
     ReadFamily::SteadyOutput,
     ReadFamily::MeshCornerElevations,
+    ReadFamily::Ras8Results,
 ];
 impl ReadFamily {
     pub fn as_str(self) -> &'static str {
@@ -75,6 +78,7 @@ impl ReadFamily {
             Self::EventConditions => "event_conditions",
             Self::SteadyOutput => "steady_output",
             Self::MeshCornerElevations => "mesh_corner_elevations",
+            Self::Ras8Results => "ras8_results",
         }
     }
 }
@@ -248,6 +252,9 @@ impl ReadOnlyHdfSession {
         if family == ReadFamily::MeshCornerElevations {
             return self.corner_elevation_inventory(max_bytes);
         }
+        if family == ReadFamily::Ras8Results {
+            return self.ras8_inventory(max_bytes);
+        }
         let mut out = FamilyInventory {
             family,
             capability: Capability::Supported,
@@ -366,6 +373,9 @@ impl ReadOnlyHdfSession {
         }
         if family == ReadFamily::MeshCornerElevations {
             return self.corner_elevation_read(path, slices, metadata_max_bytes, max_bytes);
+        }
+        if family == ReadFamily::Ras8Results {
+            return self.ras8_read(path, slices, metadata_max_bytes, max_bytes);
         }
         if (family == ReadFamily::PipeGeometry && path.starts_with("Geometry/Pipe Inlets/"))
             || (family == ReadFamily::PipeResults

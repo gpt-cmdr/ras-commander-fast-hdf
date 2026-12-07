@@ -129,6 +129,22 @@ table raises `KeyError`. The packed output (16 bytes per coordinate and per face
 against `max_bytes`; above it the call raises `UnsupportedError` with code `resource_limit`.
 ras-commander falls back to its Python builder on any of these in `auto` mode.
 
+## Ras8 face lines
+
+`HdfSession.read_ras8_face_lines(area, max_bytes=2 GiB)` returns the same packed
+array layout for HEC-RAS 2025 beta build 0.1.0.5048 results. For each row of
+`Face Data`, the output starts at `Node Coordinates[FpA]`, copies the
+`Face Internal Points` rows selected by that face's `Start` and `Count`
+attributes, then ends at `Node Coordinates[FpB]`. A zero count produces a
+two-vertex line. The coordinate values and their order are preserved bit for bit.
+
+The reader validates cell adjacency against the `Cell Coordinates` row count,
+including the `CellB = -1` perimeter sentinel. It validates both node indexes,
+every interior span and the number of span entries before assembling any line.
+`max_bytes` bounds the numeric inputs and span payloads together, and separately
+bounds the packed output. The Rust equivalent is
+`ReadOnlyHdfSession::read_ras8_face_lines(area, max_bytes)`.
+
 ## Mesh summary and boundary batches
 
 `read_mesh_summary_values` returns the same numeric array as the summary read without

@@ -738,6 +738,7 @@ pub mod environment;
 pub mod families;
 mod one_d_layers;
 pub mod one_d_summary;
+mod ras8;
 pub mod stored;
 pub mod structures_1d;
 mod terrain_modifications;

@@ -5,6 +5,8 @@
 //! - Rows are timesteps and columns are elements (cells or faces), matching
 //!   the HDF `Rows=Times` orientation. Values are reduced in `f32`; `f64`
 //!   storage is rounded to `f32` first, exactly like NumPy `astype(float32)`.
+//! - With magnitude enabled, take the absolute value of each sample before any
+//!   offset, clipping, maximum or threshold operation.
 //! - With a per-element offset (`Cells Minimum Elevation`), each sample is
 //!   `value - offset` in `f32`, then clipped below at zero. The offset is not
 //!   a dry sentinel; no value is ever treated as "dry" by magnitude.
@@ -87,6 +89,7 @@ pub struct Accumulator {
     elements: usize,
     offset: Option<Vec<f32>>,
     threshold: Option<f32>,
+    magnitude: bool,
     rows: u64,
     maximum: Vec<f32>,
     peak_index: Vec<i64>,
@@ -123,6 +126,7 @@ impl Accumulator {
             elements,
             offset,
             threshold,
+            magnitude: false,
             rows: 0,
             maximum: vec![f32::NAN; elements],
             peak_index: vec![-1; elements],
@@ -174,6 +178,7 @@ impl Accumulator {
         }
         let threshold = self.threshold;
         let offset = self.offset.as_deref();
+        let magnitude = self.magnitude;
         let fold = |start: usize,
                     maximum: &mut [f32],
                     peak: &mut [i64],
@@ -185,7 +190,7 @@ impl Accumulator {
                 let row = &values[r * n + start..r * n + start + width];
                 let index = row0 + r as i64;
                 for j in 0..width {
-                    let mut v = row[j];
+                    let mut v = if magnitude { row[j].abs() } else { row[j] };
                     if let Some(off) = off {
                         v -= off[j];
                     }
@@ -385,6 +390,8 @@ pub struct ReductionRequest {
     pub threshold: Option<f32>,
     pub max_block_bytes: u64,
     pub parallel: bool,
+    /// Take the absolute value of each stored sample before applying any offset.
+    pub magnitude: bool,
 }
 impl ReductionRequest {
     pub fn new() -> Self {
@@ -406,6 +413,10 @@ impl ReductionRequest {
         self.parallel = value;
         self
     }
+    pub fn with_magnitude(mut self, value: bool) -> Self {
+        self.magnitude = value;
+        self
+    }
 }
 impl Default for ReductionRequest {
     fn default() -> Self {
@@ -414,6 +425,7 @@ impl Default for ReductionRequest {
             threshold: None,
             max_block_bytes: 16 << 20,
             parallel: true,
+            magnitude: false,
         }
     }
 }
@@ -483,6 +495,7 @@ impl crate::hdf::ReadOnlyHdfSession {
             .as_ref()
             .map(|c| c.iter().fold(item, |s, &d| s.saturating_mul(u64::from(d))));
         let mut acc = Accumulator::new(n, request.offset, request.threshold)?;
+        acc.magnitude = request.magnitude;
         let mut start = 0;
         let mut blocks = 0;
         while start < times && n > 0 {
