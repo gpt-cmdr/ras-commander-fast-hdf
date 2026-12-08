@@ -217,3 +217,87 @@ fn property_lengths_types_and_rings_are_checked() {
     .expect("a self-intersecting ring must refuse");
     assert!(matches!(error, TileInputError::Topology(_)), "{error:?}");
 }
+
+/// With repair disabled the exporter's own tile loop writes exactly the archive
+/// freestiler's `generate_pmtiles` writes for this configuration, so the only
+/// output difference of the exporter is the ring repair itself.
+#[test]
+fn tile_loop_without_repair_matches_freestiler_archive() {
+    use crate::freestiler_core::engine::{generate_pmtiles, SilentReporter, TileConfig};
+    use crate::freestiler_core::pmtiles_writer::TileFormat;
+    let (coords, rings_at, polygons, features) = fixture();
+    let coords = array(&coords);
+    let ids = ndarray::Array1::from(vec![7i64, 9]);
+    let holed = build_layer(
+        &packed(&coords, &ids, rings_at, polygons, features),
+        vec!["label".into()],
+        vec![vec![
+            PropertyValue::String("holed".into()),
+            PropertyValue::Null,
+        ]],
+        0,
+        3,
+    )
+    .unwrap()
+    .unwrap();
+    // A second layer of small cells over a narrower zoom range.
+    let mut grid = Vec::new();
+    let mut offsets = vec![0];
+    for i in 0..40 {
+        let (x, y) = (
+            -30.0 + 1.37 * f64::from(i % 8),
+            5.0 + 0.91 * f64::from(i / 8),
+        );
+        grid.extend(square(x, y, x + 1.1, y + 0.7, false));
+        offsets.push(grid.len());
+    }
+    let grid = array(&grid);
+    let cell_ids = ndarray::Array1::from((0..40i64).collect::<Vec<_>>());
+    let n = offsets.len();
+    let mut cells = build_layer(
+        &packed(
+            &grid,
+            &cell_ids,
+            offsets,
+            (0..n).collect(),
+            (0..n).collect(),
+        ),
+        vec!["v".into()],
+        vec![(0..40)
+            .map(|i| PropertyValue::Double(f64::from(i) / 4.))
+            .collect()],
+        2,
+        5,
+    )
+    .unwrap()
+    .unwrap();
+    cells.name = "grid".into();
+    let layers = [holed, cells];
+    let temp = tempfile::tempdir().unwrap();
+    let ours = temp.path().join("ours.pmtiles");
+    let theirs = temp.path().join("theirs.pmtiles");
+    crate::python::tile_engine::write_tiles(&layers, ours.to_str().unwrap(), 0, 5, false).unwrap();
+    let config = TileConfig {
+        tile_format: TileFormat::Mvt,
+        min_zoom: 0,
+        max_zoom: 5,
+        base_zoom: None,
+        simplification: false,
+        drop_rate: None,
+        cluster_distance: None,
+        cluster_maxzoom: None,
+        coalesce: false,
+    };
+    generate_pmtiles(&layers, theirs.to_str().unwrap(), &config, &SilentReporter).unwrap();
+    assert_eq!(
+        std::fs::read(&ours).unwrap(),
+        std::fs::read(&theirs).unwrap()
+    );
+    // These rings are all simple, so the repairing exporter writes the same bytes.
+    let repaired = temp.path().join("repaired.pmtiles");
+    crate::python::tile_engine::write(&layers, repaired.to_str().unwrap(), 0, 5).unwrap();
+    assert_eq!(
+        std::fs::read(&repaired).unwrap(),
+        std::fs::read(&theirs).unwrap()
+    );
+}

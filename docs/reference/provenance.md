@@ -39,13 +39,14 @@ records it. The current code descends from that work as follows.
 | `read_numeric` and `read_numeric_batch`: exact numeric HDF reads (dtype, shape and bytes preserved) | `src/python/reader.rs`, now over the engine session in `src/hdf/` |
 | `assemble_cells`: mesh cell rings from faces, with curved faces, ghost-cell omission and source-ring validation | `src/mesh.rs` (engine) and `src/python/mesh.rs` (binding) |
 | `write_pmtiles`: direct multilayer PMTiles export through freestiler | `src/python/tiles.rs` and `src/python/tile_engine.rs` |
-| Repair of rings made invalid by tile quantization, keeping source IDs | `src/python/tile_repair.rs`. The export path does not call it yet; it compiles for its tests only. See [tile-ring repair](extension-contract.md#tile-ring-repair). |
+| Repair of rings made invalid by tile quantization, keeping source IDs | `src/python/tile_repair.rs`, called by the exporter for every encoded tile. See [tile-ring repair](extension-contract.md#tile-ring-repair). |
 | Decoded real quantization failures used as regression fixtures | `tests/fixtures/python/quantized_regressions.json` |
 | The Rust unit tests for these kernels | `src/mesh.rs` and `src/python/tile_repair.rs`. One test was renamed to `ring_drops_consecutive_duplicates_and_keeps_collinear_vertices` when ring assembly began dropping consecutive duplicate vertices. |
 
 Later changes added the panic guard, session reuse, strict and diagnostic mesh modes,
 columnar PMTiles properties and the Arrow exports. The tile pipeline was later moved onto
-freestiler's own `generate_pmtiles`, and the repair step was left out. The PMTiles writer needs the `python`
+freestiler's own `generate_pmtiles`, and the repair step was left out; it was restored in the
+exporter's own tile loop after real-model evidence (see the changelog). The PMTiles writer needs the `python`
 feature; the pure-Rust engine features do not include it.
 
 ## HDF5 reader

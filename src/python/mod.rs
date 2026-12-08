@@ -22,10 +22,8 @@ mod session;
 mod structures;
 mod text_bindings;
 mod tile_engine;
-// Integer-grid tile-ring repair from ras-commander#549. The PMTiles pipeline
-// (tile_engine) does not call it yet, so it is compiled for its tests only; see
-// docs/reference/extension-contract.md#tile-ring-repair.
-#[cfg(test)]
+// Integer-grid tile-ring repair from ras-commander#549, applied by tile_engine
+// to every encoded MVT tile; see docs/reference/extension-contract.md#tile-ring-repair.
 mod tile_repair;
 mod tiles;
 mod wave3;

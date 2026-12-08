@@ -173,26 +173,40 @@ underlying PMTiles writer also stages archive assembly before replacing its dest
 
 #### Tile-ring repair
 
-The exporter calls freestiler's `generate_pmtiles` for tile assignment, clipping, MVT
-encoding, compression and the PMTiles writer (`src/python/tile_engine.rs`). Its
-quantization removes consecutive duplicate vertices and exact out-and-back spikes
-(`A -> B -> A`). It does **not** repair other rounding defects.
+The exporter's tile loop (`src/python/tile_engine.rs`) uses freestiler's tile
+assignment, clipping, MVT encoding, gzip compression and PMTiles writer. It mirrors
+freestiler's `generate_tiles` for this configuration and adds one step: each encoded MVT
+tile passes through an integer-grid ring repair (`src/python/tile_repair.rs`) before it is
+compressed. With the repair switched off, the loop writes the same bytes as freestiler's
+`generate_pmtiles`; a test pins this.
 
-Real BaldEagle exports showed backtracking and self-intersecting rings after quantization,
-although the source polygons were valid. Eight decoded failures, with their source mesh,
-cell and tile, are kept in `tests/fixtures/python/quantized_regressions.json`. The current
-quantization leaves all eight rings unchanged, so they are still not simple. To check
-this, map each fixture ring back to longitude and latitude so that it quantizes to the
-same integers, then pass it to `quantize_polygon_or_dot`.
+freestiler's quantization removes consecutive duplicate vertices and exact out-and-back
+spikes (`A -> B -> A`), normalizes winding, and replaces a collapsed exterior with a
+one-pixel square. It does not remove collinear backtracks (`A -> B -> C` with `C` between
+`A` and `B`) or edges that cross after rounding. Such rings violate MVT 2.1 section
+4.3.4.4 ("Linear rings MUST be geometric objects that have no anomalous geometric points,
+such as self-intersection or self-tangency"), even though the source polygons are valid.
 
-An integer-grid repair for these rings is in `src/python/tile_repair.rs`. It came from
-ras-commander#549. The repair works on the final tile grid, so there is no second
-projection or quantization. A simple single-ring feature passes through unchanged. Other
-rings are rebuilt with `i_overlay` using the nonzero fill rule. Each part of a split keeps
-the feature's ID and property tags. The exporter does not call this repair yet: the module
-compiles only for its tests, which cover the eight fixtures and a whole encoded tile. Until
-the repair is restored to the export path, some features in an archive can have
-self-intersecting rings at some zooms.
+The repair decodes each polygon feature on the final tile grid, so there is no second
+projection or quantization. A feature whose rings are all simple and do not cross or
+touch each other is left byte for byte as encoded. Any other feature is rebuilt with
+`i_overlay` using the nonzero fill rule. Exteriors are written with positive area and
+holes with negative area. Each part of a split keeps the feature's ID and property
+tags. A feature that collapses to zero area becomes a one-pixel square, as in freestiler.
+Tiles with no repaired feature are not re-encoded.
+
+Evidence (December 2026, zooms 6-16, every 2D area of BaldEagleCrkMulti2D g01-g03, g06,
+g08-g13, Muncie g02 and Davis g02; 8,113 tiles and 3,116,007 tile features). Without the
+repair, 430 tile features (0.014%) had a self-intersecting ring. No ring was unclosed,
+wrongly wound or of zero area. With the repair, no feature is invalid, and the tile and
+feature counts, feature IDs, tags and archive metadata are unchanged. Only the 430
+features and the 91 tiles that hold them change. The maximum Hausdorff distance between
+the repaired and the original ring is 1 tile pixel, except where a zero-width spur of up to
+7 pixels is removed. The filled area changes by 2.9 square pixels in total. The archives
+are 1,827 bytes (0.004%) smaller. Eight of the decoded failures, with their source mesh,
+cell and tile, are regression fixtures in
+`tests/fixtures/python/quantized_regressions.json`; a test exports each of them and checks
+that the archive holds simple rings with the source ID and tags.
 
 ## Threads
 

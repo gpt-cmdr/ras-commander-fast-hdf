@@ -7,14 +7,21 @@
   mesh cell assembly, PMTiles export and tile-ring repair
   ([ras-commander#549](https://github.com/gpt-cmdr/ras-commander/pull/549)).
   It also maps each capability to its current source file.
-- The integer-grid tile-ring repair (`src/python/tile_repair.rs`) from #549 was
-  not compiled anywhere, so its tests, including the eight decoded BaldEagle
-  quantization failures, did not run. It now compiles for its tests, with a new
-  test that repairs a whole encoded tile. The PMTiles export still does not
-  call it, so the wheel's behavior is unchanged.
-  [Tile-ring repair](docs/reference/extension-contract.md#tile-ring-repair)
-  now says so: freestiler's quantization leaves all eight fixture rings
-  self-intersecting.
+- **PMTiles output change:** `write_pmtiles` again repairs polygon rings that MVT
+  quantization leaves self-intersecting, using the integer-grid tile-ring repair
+  (`src/python/tile_repair.rs`) from #549. The tile loop in
+  `src/python/tile_engine.rs` mirrors freestiler's `generate_tiles` and repairs each
+  encoded tile before compression; with the repair off it writes the same bytes as
+  `generate_pmtiles`. Only features with a non-simple ring, or rings that cross or
+  touch each other, are rebuilt; all other tiles are unchanged. Real HEC-RAS example
+  exports (BaldEagleCrkMulti2D, Muncie, Davis; zooms 6-16) had 430 self-intersecting
+  tile features of 3,116,007 without the repair, an MVT 2.1 section 4.3.4.4 violation,
+  and none with it. Feature counts, IDs and tags are unchanged, and geometry moves by
+  at most 1 tile pixel apart from removed zero-width spurs. See
+  [Tile-ring repair](docs/reference/extension-contract.md#tile-ring-repair). New tests
+  pin the repaired export of the eight decoded BaldEagle failures and the byte
+  equivalence with freestiler when the repair is off. `API_VERSION` stays 12: the
+  binding signatures are unchanged.
 
 ## 0.5.2 (2026-12-07)
 
