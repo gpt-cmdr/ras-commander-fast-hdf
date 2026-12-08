@@ -73,6 +73,16 @@ jobs:
         run: |
           echo %CARGO_HOME%\bin>>"%GITHUB_PATH%"
           "%CARGO_HOME%\bin\cargo.exe" --version
+      # Windows only: full debug info makes the MSVC test PDBs large enough to
+      # exhaust the runner disk (LNK1318 "Unexpected PDB error" on CLB17 with
+      # 25 GB in target\). Line tables keep file:line in panics and backtraces.
+      # Set before rust-cache so the cache key reflects the profile.
+      - name: Smaller debug info on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "CARGO_PROFILE_DEV_DEBUG=line-tables-only" >> "$GITHUB_ENV"
+          echo "CARGO_PROFILE_TEST_DEBUG=line-tables-only" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
         with:
           # Never restore Cargo's bin folder: the self-hosted Windows image keeps
