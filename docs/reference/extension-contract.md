@@ -171,16 +171,42 @@ memory; upstream freestiler spools encoded tile chunks to temporary storage. The
 adapter supplies a staged output path and atomically publishes it after success; the
 underlying PMTiles writer also stages archive assembly before replacing its destination.
 
-The native tile orchestrator uses freestiler's assignment, clipping, MVT, compression and
-PMTiles writer kernels, inserting an integer-grid topology repair before compression. Real
-BaldEagle exports exposed rounding-induced backtracking spikes and self-intersections
-despite valid source polygons. Simple single-ring features bypass overlay; pathological or
-multipart rings are reconstructed with `i_overlay` using nonzero winding. Splits remain
-parts of the same feature with unchanged IDs and property tags. Repair operates on the
-final tile grid, avoiding a second projection or quantization. Processing uses batches of
-32 tiles and spools compressed output. Eight decoded real failures, with source
-mesh/cell/tile metadata, are kept as compact Rust regression fixtures in
-`tests/fixtures/python/quantized_regressions.json`.
+#### Tile-ring repair
+
+The exporter's tile loop (`src/python/tile_engine.rs`) uses freestiler's tile
+assignment, clipping, MVT encoding, gzip compression and PMTiles writer. It mirrors
+freestiler's `generate_tiles` for this configuration and adds one step: each encoded MVT
+tile passes through an integer-grid ring repair (`src/python/tile_repair.rs`) before it is
+compressed. With the repair switched off, the loop writes the same bytes as freestiler's
+`generate_pmtiles`; a test pins this.
+
+freestiler's quantization removes consecutive duplicate vertices and exact out-and-back
+spikes (`A -> B -> A`), normalizes winding, and replaces a collapsed exterior with a
+one-pixel square. It does not remove collinear backtracks (`A -> B -> C` with `C` between
+`A` and `B`) or edges that cross after rounding. Such rings violate MVT 2.1 section
+4.3.4.4 ("Linear rings MUST be geometric objects that have no anomalous geometric points,
+such as self-intersection or self-tangency"), even though the source polygons are valid.
+
+The repair decodes each polygon feature on the final tile grid, so there is no second
+projection or quantization. A feature whose rings are all simple and do not cross or
+touch each other is left byte for byte as encoded. Any other feature is rebuilt with
+`i_overlay` using the nonzero fill rule. Exteriors are written with positive area and
+holes with negative area. Each part of a split keeps the feature's ID and property
+tags. A feature that collapses to zero area becomes a one-pixel square, as in freestiler.
+Tiles with no repaired feature are not re-encoded.
+
+Evidence (December 2026, zooms 6-16, every 2D area of BaldEagleCrkMulti2D g01-g03, g06,
+g08-g13, Muncie g02 and Davis g02; 8,113 tiles and 3,116,007 tile features). Without the
+repair, 430 tile features (0.014%) had a self-intersecting ring. No ring was unclosed,
+wrongly wound or of zero area. With the repair, no feature is invalid, and the tile and
+feature counts, feature IDs, tags and archive metadata are unchanged. Only the 430
+features and the 91 tiles that hold them change. The maximum Hausdorff distance between
+the repaired and the original ring is 1 tile pixel, except where a zero-width spur of up to
+7 pixels is removed. The filled area changes by 2.9 square pixels in total. The archives
+are 1,827 bytes (0.004%) smaller. Eight of the decoded failures, with their source mesh,
+cell and tile, are regression fixtures in
+`tests/fixtures/python/quantized_regressions.json`; a test exports each of them and checks
+that the archive holds simple rings with the source ID and tags.
 
 ## Threads
 

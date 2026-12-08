@@ -177,6 +177,29 @@ fn repair_rings(rings: Vec<Vec<IntPoint>>) -> Result<Vec<Vec<IntPoint>>, String>
     }
     Ok(result)
 }
+/// A feature is left byte for byte as encoded when every ring is simple and no
+/// two rings cross or touch; only the rest go through the integer overlay.
+fn needs_repair(rings: &[Vec<IntPoint>]) -> bool {
+    if rings.iter().any(|r| !simple(r)) {
+        return true;
+    }
+    let edges = |r: &[IntPoint]| -> Vec<(IntPoint, IntPoint)> {
+        (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()])).collect()
+    };
+    for (i, a) in rings.iter().enumerate() {
+        let ea = edges(a);
+        for b in &rings[i + 1..] {
+            let eb = edges(b);
+            if ea
+                .iter()
+                .any(|&(p, q)| eb.iter().any(|&(r, t)| intersects(p, q, r, t)))
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
 pub(crate) fn repair(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
     let mut tile =
         Tile::decode(bytes.as_slice()).map_err(|e| format!("decode generated MVT: {e}"))?;
@@ -187,7 +210,7 @@ pub(crate) fn repair(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
                 continue;
             }
             let rings = parse(&feature.geometry)?;
-            if rings.len() == 1 && simple(&rings[0]) {
+            if !needs_repair(&rings) {
                 continue;
             }
             feature.geometry = encode(&repair_rings(rings)?)?;
@@ -200,6 +223,7 @@ pub(crate) fn repair(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::freestiler_core::mvt::TileFeature;
     fn points(p: &[(i32, i32)]) -> Vec<IntPoint> {
         p.iter().map(|&(x, y)| IntPoint::new(x, y)).collect()
     }
@@ -213,6 +237,47 @@ mod tests {
         assert!(simple(&repaired[0]));
         assert_eq!(area(&repaired[0]), 1);
         assert_eq!(parse(&encode(&repaired).unwrap()).unwrap(), repaired);
+    }
+    #[test]
+    fn encoded_tile_repair_keeps_feature_identity_and_tags() {
+        use crate::freestiler_core::mvt::Layer;
+        // The g11 cell 1041 spike as a whole MVT tile, beside a valid square.
+        let spike = points(&[(735, 4106), (737, 4106), (736, 4106), (735, 4107)]);
+        let square = points(&[(0, 0), (8, 0), (8, 8), (0, 8)]);
+        assert!(simple(&square) && area(&square) > 0);
+        let feature = |id, ring: &Vec<IntPoint>| TileFeature {
+            id: Some(id),
+            tags: vec![0, id as u32],
+            r#type: Some(GeomType::Polygon as i32),
+            geometry: encode(std::slice::from_ref(ring)).unwrap(),
+        };
+        let tile = Tile {
+            layers: vec![Layer {
+                name: "mesh_cells".into(),
+                features: vec![feature(1041, &spike), feature(7, &square)],
+                version: 2,
+                ..Default::default()
+            }],
+        };
+        let repaired = Tile::decode(repair(tile.encode_to_vec()).unwrap().as_slice()).unwrap();
+        let features = &repaired.layers[0].features;
+        assert_eq!(features.len(), 2);
+        assert_eq!(
+            (features[0].id, features[0].tags.clone()),
+            (Some(1041), vec![0, 1041])
+        );
+        let rings = parse(&features[0].geometry).unwrap();
+        assert!(rings.iter().all(|r| simple(r)));
+        // A tile with only valid single rings is returned byte for byte.
+        assert_eq!(features[1], tile.layers[0].features[1]);
+        let valid = Tile {
+            layers: vec![Layer {
+                features: vec![feature(7, &square)],
+                ..tile.layers[0].clone()
+            }],
+        };
+        let bytes = valid.encode_to_vec();
+        assert_eq!(repair(bytes.clone()).unwrap(), bytes);
     }
     #[test]
     fn intersection_splits_without_dropping_identity() {
@@ -233,12 +298,117 @@ mod tests {
         assert!(area(&repaired[1]) < 0);
     }
 
+    /// Map a quantized tile pixel back to WGS84 so the encoder rounds it to
+    /// the same pixel (inverse of freestiler's lon/lat_to_tile_coord).
+    fn lon_lat(
+        coord: &crate::freestiler_core::tiler::TileCoord,
+        px: f64,
+        py: f64,
+    ) -> crate::freestiler_core::geo_types::Coord<f64> {
+        let b = crate::freestiler_core::tiler::tile_bounds(coord);
+        let merc = |lat: f64| lat.to_radians().tan().asinh();
+        let (north, south) = (merc(b.max().y), merc(b.min().y));
+        let m = north - py / 4096.0 * (north - south);
+        crate::freestiler_core::geo_types::Coord {
+            x: b.min().x + px / 4096.0 * (b.max().x - b.min().x),
+            y: m.sinh().atan().to_degrees(),
+        }
+    }
+
+    fn exported_rings(
+        layer: &crate::freestiler_core::tiler::LayerData,
+        coord: &crate::freestiler_core::tiler::TileCoord,
+        repair: bool,
+    ) -> (TileFeature, Vec<Vec<IntPoint>>) {
+        let temp = tempfile::tempdir().unwrap();
+        let output = temp.path().join("cells.pmtiles");
+        crate::python::tile_engine::write_tiles(
+            std::slice::from_ref(layer),
+            output.to_str().unwrap(),
+            coord.z,
+            coord.z,
+            repair,
+        )
+        .unwrap();
+        let mut archive =
+            pmtiles2::PMTiles::from_reader(std::fs::File::open(&output).unwrap()).unwrap();
+        let compressed = archive
+            .get_tile(u64::from(coord.x), u64::from(coord.y), coord.z)
+            .unwrap()
+            .expect("source tile");
+        let mut raw = Vec::new();
+        std::io::Read::read_to_end(
+            &mut flate2::read::GzDecoder::new(compressed.as_slice()),
+            &mut raw,
+        )
+        .unwrap();
+        let tile = Tile::decode(raw.as_slice()).unwrap();
+        let features = &tile.layers[0].features;
+        assert_eq!(features.len(), 1);
+        let rings = parse(&features[0].geometry).unwrap();
+        (features[0].clone(), rings)
+    }
+
+    #[test]
+    fn export_repairs_real_quantized_rings_and_keeps_identity() {
+        // The eight BaldEagle rings, placed back on their source tiles and
+        // exported: without repair the encoder emits them non-simple (an MVT
+        // 2.1 section 4.3.4.4 violation); the exporter now emits simple rings
+        // with the same feature ID and tags.
+        use crate::freestiler_core::geo_types::{LineString, Polygon};
+        use crate::freestiler_core::tiler::{
+            Feature, Geometry, LayerData, PropertyValue, TileCoord,
+        };
+        let samples: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/python/quantized_regressions.json"
+        ))
+        .unwrap();
+        for sample in samples.as_array().unwrap() {
+            let t = sample["tile"].as_array().unwrap();
+            let coord = TileCoord {
+                z: t[0].as_u64().unwrap() as u8,
+                x: t[1].as_u64().unwrap() as u32,
+                y: t[2].as_u64().unwrap() as u32,
+            };
+            assert_eq!(sample["geometry"]["type"], "Polygon");
+            let ring: Vec<_> = sample["geometry"]["coordinates"][0]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| lon_lat(&coord, p[0].as_f64().unwrap(), p[1].as_f64().unwrap()))
+                .collect();
+            let id = sample["properties"]["cell_id"].as_u64().unwrap();
+            let layer = LayerData {
+                name: "mesh_cells".into(),
+                features: vec![Feature {
+                    id: Some(id),
+                    geometry: Geometry::Polygon(Polygon::new(LineString::new(ring), vec![])),
+                    properties: vec![PropertyValue::Int(id as i64)],
+                }],
+                prop_names: vec!["cell_id".into()],
+                prop_types: vec!["numeric".into()],
+                min_zoom: coord.z,
+                max_zoom: coord.z,
+            };
+            let (raw, raw_rings) = exported_rings(&layer, &coord, false);
+            assert!(!raw_rings.iter().all(|r| simple(r)), "{sample}");
+            let (fixed, fixed_rings) = exported_rings(&layer, &coord, true);
+            assert!(!fixed_rings.is_empty());
+            assert!(fixed_rings.iter().all(|r| simple(r)), "{sample}");
+            assert!(area(&fixed_rings[0]) > 0, "exterior winding: {sample}");
+            assert_eq!((fixed.id, &fixed.tags), (Some(id), &raw.tags));
+            assert_eq!(fixed.r#type, raw.r#type);
+        }
+    }
+
     #[test]
     fn real_g01_g11_quantization_regressions() {
         // Eight failures decoded from actual BaldEagle g01/g11 tile archives.
         // Keep metadata in this compact fixture so source cell/tile is auditable.
-        let samples: serde_json::Value =
-            serde_json::from_str(include_str!("../../tests/fixtures/python/quantized_regressions.json")).unwrap();
+        let samples: serde_json::Value = serde_json::from_str(include_str!(
+            "../../tests/fixtures/python/quantized_regressions.json"
+        ))
+        .unwrap();
         for sample in samples.as_array().unwrap() {
             let geometry = &sample["geometry"];
             let polygons = if geometry["type"] == "MultiPolygon" {
