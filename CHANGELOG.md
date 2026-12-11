@@ -22,6 +22,17 @@
   pin the repaired export of the eight decoded BaldEagle failures and the byte
   equivalence with freestiler when the repair is off. `API_VERSION` stays 12: the
   binding signatures are unchanged.
+- **HDF5 reader 0.13.0.** The engine now depends on `hdf5-reader`/`hdf5-core` 0.13.0 (from
+  0.12.1), so a build with `netcdf-reader` 0.13 (terrio, for one) compiles one HDF5 reader.
+  Upstream 0.13.0 changes only the reader's dependencies: `lru` 0.19, which fixes
+  RUSTSEC-2026-0253 (a possible use-after-free in `LruCache::pop`), and `lz4_flex` 0.14. Its
+  source differs from 0.12.1 only by `map_or(true, ..)` → `is_none_or(..)` rewrites, and the
+  superblock code is unchanged. No engine code changes; reads, refusals and errors are the
+  same. A new test pins the base-address split the engine relies on since 0.12: the reader's
+  `Superblock::base_address` is where the superblock was found, and the engine reads the
+  recorded base itself, so the bytes after a user block still open with numeric reads refused,
+  and a file with a user block is still refused at open. The reader's MSRV is now 1.85; this
+  crate's stays 1.88.
 
 ## 0.5.2 (2026-12-07)
 
