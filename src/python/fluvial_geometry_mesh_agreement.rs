@@ -89,3 +89,39 @@ fn validators_agree_on_random_near_degenerate_state_plane_rings() {
     // Both outcomes are exercised.
     assert!(valid > 1_000 && invalid > 1_000, "{valid} {invalid}");
 }
+
+#[test]
+fn validators_agree_on_negative_zero_origin_straddling_and_rotations() {
+    let u = 2f64.powi(-49);
+    // Negative-zero collinear vertex on a valid clockwise polygon.
+    let neg_zero_pts = [[0.0, 0.0], [-0.0, 1.0], [0.0, 2.0], [0.5, 2.0], [0.5, 0.0]];
+    for rot in [
+        [0, 1, 2, 3, 4],
+        [1, 2, 3, 4, 0],
+        [2, 3, 4, 0, 1],
+        [4, 3, 2, 1, 0],
+    ] {
+        assert!(agree(&neg_zero_pts, &rot));
+    }
+
+    // Origin-straddling narrow triangles across all cyclic rotations.
+    for pts in [
+        [
+            [-10.0, -10.0],
+            [10.0 + u, 10.0 + 3.0 * u],
+            [10.0 - 2.0 * u, 10.0 + u],
+        ],
+        [[-10.0, -10.0], [10.0, 10.0], [10.0 + u, 10.0]],
+    ] {
+        for rot in [
+            [0, 1, 2],
+            [1, 2, 0],
+            [2, 0, 1],
+            [2, 1, 0],
+            [1, 0, 2],
+            [0, 2, 1],
+        ] {
+            assert!(agree(&pts, &rot));
+        }
+    }
+}

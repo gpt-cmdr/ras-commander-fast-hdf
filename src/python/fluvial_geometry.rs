@@ -141,36 +141,54 @@ fn two_product(a: f64, b: f64) -> (f64, f64) {
     // A split can overflow for |v| near f64::MAX; drop the correction term there.
     (p, if e.is_finite() { e } else { 0.0 })
 }
-/// Shoelace area, positive for counterclockwise rings. Each term is translated to a
-/// ring-local origin (exact for vertices within a factor of two of it, as at projected CRS
-/// offsets), split into error-free products, and summed with compensation.
+/// Knuth's error-free transformation `a - b = s + e`, exact unless `s` overflows.
+fn two_diff(a: f64, b: f64) -> (f64, f64) {
+    let s = a - b;
+    let bb = s - a;
+    let e = (a - (s - bb)) - (b + bb);
+    (s, if e.is_finite() { e } else { 0.0 })
+}
+/// Shoelace area, positive for counterclockwise rings. Each vertex is translated to a
+/// ring-local origin with error-free `two_diff` (so origin-straddling rings do not lose
+/// low bits when `p - origin` rounds), multiplied via `two_product`, and summed with
+/// Neumaier compensation.
 fn signed_area(ring: &[usize], points: &[[f64; 2]]) -> f64 {
     let origin = points[ring[0]];
     let mut sum = CompensatedSum::default();
     for e in ring.windows(2) {
         let (p, q) = (points[e[0]], points[e[1]]);
-        let (px, py) = (p[0] - origin[0], p[1] - origin[1]);
-        let (qx, qy) = (q[0] - origin[0], q[1] - origin[1]);
+        let (px, px_err) = two_diff(p[0], origin[0]);
+        let (py, py_err) = two_diff(p[1], origin[1]);
+        let (qx, qx_err) = two_diff(q[0], origin[0]);
+        let (qy, qy_err) = two_diff(q[1], origin[1]);
         let (a, a_err) = two_product(px, qy);
         let (b, b_err) = two_product(py, qx);
         sum.add(a);
         sum.add(-b);
         sum.add(a_err);
         sum.add(-b_err);
+        sum.add(px * qy_err);
+        sum.add(px_err * qy);
+        sum.add(-(py * qx_err));
+        sum.add(-(py_err * qx));
+        sum.add(px_err * qy_err);
+        sum.add(-(py_err * qx_err));
     }
     sum.value() * 0.5
 }
 /// Exact winding of a simple closed ring: the turn at its lexicographically lowest vertex,
 /// a convex-hull vertex whose neighbours are never collinear with it in a ring that has no
-/// zero-length edges and no backtracking adjacent edges.
+/// zero-length edges and no backtracking adjacent edges. Uses IEEE `<`/`==` (matching
+/// `mesh::validate_ring`) so `-0.0` and `+0.0` compare equal rather than ordering `-0.0 < +0.0`.
 fn ring_orientation(ring: &[usize], points: &[[f64; 2]]) -> Orientation {
     let n = ring.len() - 1;
-    let lowest = (0..n)
-        .min_by(|&i, &j| {
-            let (a, b) = (points[ring[i]], points[ring[j]]);
-            a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1]))
-        })
-        .expect("ring has at least three vertices");
+    let mut lowest = 0;
+    for i in 1..n {
+        let (a, b) = (points[ring[i]], points[ring[lowest]]);
+        if a[0] < b[0] || (a[0] == b[0] && a[1] < b[1]) {
+            lowest = i;
+        }
+    }
     orient2d(
         points[ring[(lowest + n - 1) % n]],
         points[ring[lowest]],
@@ -417,7 +435,8 @@ pub fn polygonize(
     let mut expected_area = BTreeMap::<(u32, u8), CompensatedSum>::new();
     for (cell, source) in cell_rings.iter().enumerate() {
         let (ring, area) = checked_ring(points, source, cell)?;
-        if !(area * factor).is_finite() {
+        let scaled = area * factor;
+        if !scaled.is_finite() || scaled == 0.0 {
             return Err(GeometryError::InvalidRing {
                 cell,
                 reason: "nonfinite or zero area",
@@ -506,7 +525,12 @@ pub fn polygonize(
             return Err(GeometryError::BoundaryTopology);
         }
         for mut ring in split_walk(walk)? {
-            if ring.len() < 4 || signed_area(&ring, points) == 0.0 {
+            let scaled = signed_area(&ring, points) * factor;
+            if ring.len() < 4
+                || ring_orientation(&ring, points) == Orientation::Collinear
+                || !scaled.is_finite()
+                || scaled == 0.0
+            {
                 return Err(GeometryError::BoundaryTopology);
             }
             canonicalize(&mut ring);
@@ -515,6 +539,7 @@ pub fn polygonize(
         }
     }
     let mut regions = Vec::new();
+    let mut removed_area = CompensatedSum::default();
     for ((mesh_id, label), mut rings) in region_rings {
         // Fix arithmetic order as well as final ring order: successive floating
         // hole-area subtractions must not depend on source cell enumeration.
@@ -525,20 +550,25 @@ pub fn polygonize(
         let mut actual = CompensatedSum::default();
         let mut holes = Vec::new();
         for ring in rings {
-            let area = signed_area(&ring, points) * factor;
-            if area > 0.0 {
-                polygons.push(Polygon {
-                    shell: ring,
-                    holes: Vec::new(),
-                    area_m2: area,
-                });
-                let mut sum = CompensatedSum::default();
-                sum.add(area);
-                polygon_areas.push(sum);
-            } else {
-                holes.push((ring, -area));
+            let mag = signed_area(&ring, points).abs() * factor;
+            match ring_orientation(&ring, points) {
+                Orientation::CounterClockwise => {
+                    polygons.push(Polygon {
+                        shell: ring,
+                        holes: Vec::new(),
+                        area_m2: mag,
+                    });
+                    let mut sum = CompensatedSum::default();
+                    sum.add(mag);
+                    polygon_areas.push(sum);
+                    actual.add(mag);
+                }
+                Orientation::Clockwise => {
+                    holes.push((ring, mag));
+                    actual.add(-mag);
+                }
+                Orientation::Collinear => return Err(GeometryError::BoundaryTopology),
             }
-            actual.add(area);
         }
         for (hole, area) in holes {
             let mut containers = Vec::new();
@@ -556,7 +586,8 @@ pub fn polygonize(
                 .min_by(|&a, &b| {
                     // Use shell area, before subtraction of other holes.
                     signed_area(&polygons[a].shell, points)
-                        .total_cmp(&signed_area(&polygons[b].shell, points))
+                        .abs()
+                        .total_cmp(&signed_area(&polygons[b].shell, points).abs())
                 })
                 .ok_or(GeometryError::OrphanHole { mesh_id, label })?;
             polygon_areas[owner].add(-area);
@@ -570,7 +601,9 @@ pub fn polygonize(
         if !actual.is_finite()
             || !expected.is_finite()
             || (actual - expected).abs() > expected.abs().max(1.0) * 1e-9
-            || polygons.iter().any(|p| p.area_m2 <= 0.0)
+            || polygons
+                .iter()
+                .any(|p| !p.area_m2.is_finite() || p.area_m2 <= 0.0)
         {
             return Err(GeometryError::AreaMismatch { mesh_id, label });
         }
@@ -581,7 +614,7 @@ pub fn polygonize(
         polygons.retain(|p| {
             if p.area_m2 < min_area_m2 {
                 diagnostics.removed_polygons += 1;
-                diagnostics.removed_area_m2 += p.area_m2;
+                removed_area.add(p.area_m2);
                 false
             } else {
                 true
@@ -593,6 +626,7 @@ pub fn polygonize(
             polygons,
         });
     }
+    diagnostics.removed_area_m2 = removed_area.value();
     diagnostics.polygonization_seconds = start.elapsed().as_secs_f64();
     Ok(Geometry {
         regions,
@@ -834,5 +868,65 @@ mod tests {
         assert_eq!(polygons[0].shell, shell);
         assert!(polygons[0].holes.is_empty());
         assert!((polygons[0].area_m2 - exact).abs() / exact <= 1e-14);
+    }
+
+    #[test]
+    fn negative_zero_collinear_vertex_does_not_flip_ring_orientation() {
+        // Clockwise 1.0 m^2 cell with a collinear [-0.0, 1.0] vertex between [+0.0, 0.0] and [+0.0, 2.0].
+        // Using f64::total_cmp would pick [-0.0, 1.0] as lowest and misclassify winding as Collinear.
+        let points = vec![[0.0, 0.0], [-0.0, 1.0], [0.0, 2.0], [0.5, 2.0], [0.5, 0.0]];
+        let ring = vec![0, 1, 2, 3, 4];
+        assert!(validate_cells(&points, std::slice::from_ref(&ring))
+            .unwrap()
+            .is_empty());
+        let g = polygonize(&points, &[ring], &[0], &[1], 1.0, 0.0).unwrap();
+        assert_eq!(g.regions.len(), 1);
+        assert_eq!(g.regions[0].polygons.len(), 1);
+        assert!((g.regions[0].polygons[0].area_m2 - 1.0).abs() <= 1e-15);
+    }
+
+    #[test]
+    fn origin_straddling_thin_triangles_conserve_sign_and_rotation_invariance() {
+        let u = 2f64.powi(-49);
+        // 1. Strictly CCW triangle straddling the origin where plain p - origin rounds and flips sign.
+        let pts_ccw = vec![
+            [-10.0, -10.0],
+            [10.0 + u, 10.0 + 3.0 * u],
+            [10.0 - 2.0 * u, 10.0 + u],
+        ];
+        assert!(validate_cells(&pts_ccw, &[vec![0, 1, 2]])
+            .unwrap()
+            .is_empty());
+        assert!(signed_area(&[0, 1, 2, 0], &pts_ccw) > 0.0);
+        let g = polygonize(&pts_ccw, &[vec![0, 1, 2]], &[0], &[1], 1.0, 0.0).unwrap();
+        assert_eq!(g.regions[0].polygons.len(), 1);
+        assert!(g.regions[0].polygons[0].area_m2 > 0.0);
+
+        // 2. Cyclic rotations of an origin-straddling sliver must all validate and polygonize.
+        let pts_sliver = vec![[-10.0, -10.0], [10.0, 10.0], [10.0 + u, 10.0]];
+        for rot in [vec![0, 1, 2], vec![1, 2, 0], vec![2, 0, 1]] {
+            assert!(
+                validate_cells(&pts_sliver, std::slice::from_ref(&rot))
+                    .unwrap()
+                    .is_empty(),
+                "rotation {rot:?} rejected"
+            );
+            let g_rot = polygonize(&pts_sliver, &[rot], &[0], &[1], 1.0, 0.0).unwrap();
+            assert_eq!(g_rot.regions[0].polygons.len(), 1);
+            assert!(g_rot.regions[0].polygons[0].area_m2 > 0.0);
+        }
+    }
+
+    #[test]
+    fn scaled_area_underflow_is_rejected_as_invalid_ring() {
+        let pts = vec![[0.0, 0.0], [1e-100, 0.0], [0.0, 1e-100]];
+        let err = polygonize(&pts, &[vec![0, 1, 2]], &[0], &[1], 1e-100, 0.0).unwrap_err();
+        assert_eq!(
+            err,
+            GeometryError::InvalidRing {
+                cell: 0,
+                reason: "nonfinite or zero area",
+            }
+        );
     }
 }
