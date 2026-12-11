@@ -163,8 +163,9 @@ fn signed_area(ring: &[usize], points: &[[f64; 2]]) -> f64 {
         let (qy, qy_err) = two_diff(q[1], origin[1]);
         let (a, a_err) = two_product(px, qy);
         let (b, b_err) = two_product(py, qx);
-        sum.add(a);
-        sum.add(-b);
+        let (diff, diff_err) = two_diff(a, b);
+        sum.add(diff);
+        sum.add(diff_err);
         sum.add(a_err);
         sum.add(-b_err);
         sum.add(px * qy_err);
@@ -928,5 +929,15 @@ mod tests {
                 reason: "nonfinite or zero area",
             }
         );
+    }
+
+    #[test]
+    fn large_product_pair_subtracts_before_accumulating() {
+        let pts = vec![[0.0, 0.0], [1e154, 0.0], [1e154, 1e154], [9e153, 1e154]];
+        assert!(validate_cells(&pts, &[vec![0, 1, 2, 3]])
+            .unwrap()
+            .is_empty());
+        let area = signed_area(&[0, 1, 2, 3, 0], &pts);
+        assert!(area.is_finite() && (area - 5.5e307).abs() / 5.5e307 < 1e-14);
     }
 }
