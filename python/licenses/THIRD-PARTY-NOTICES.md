@@ -128,8 +128,8 @@ SOFTWARE.
 | hashbrown | 0.16.1 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown | [143368af9701](#licence-143368af9701), [ff8f68cb076c](#licence-ff8f68cb076c) |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown | [143368af9701](#licence-143368af9701), [ff8f68cb076c](#licence-ff8f68cb076c) |
 | hashlink | 0.12.2 | MIT OR Apache-2.0 | https://github.com/djc/hashlink | [af975c9737b3](#licence-af975c9737b3), [f1fa5f9e9d8f](#licence-f1fa5f9e9d8f) |
-| hdf5-core | 0.12.1 | MIT OR Apache-2.0 | https://github.com/roteiro-gis/netcdf-rust | [ccc3098cda80](#licence-ccc3098cda80), [24a4eeee33af](#licence-24a4eeee33af) |
-| hdf5-reader | 0.12.1 | MIT OR Apache-2.0 | https://github.com/roteiro-gis/netcdf-rust | [ccc3098cda80](#licence-ccc3098cda80), [24a4eeee33af](#licence-24a4eeee33af) |
+| hdf5-core | 0.13.0 | MIT OR Apache-2.0 | https://github.com/roteiro-gis/netcdf-rust | [ccc3098cda80](#licence-ccc3098cda80), [24a4eeee33af](#licence-24a4eeee33af) |
+| hdf5-reader | 0.13.0 | MIT OR Apache-2.0 | https://github.com/roteiro-gis/netcdf-rust | [ccc3098cda80](#licence-ccc3098cda80), [24a4eeee33af](#licence-24a4eeee33af) |
 | heapless | 0.8.0 | MIT OR Apache-2.0 | https://github.com/rust-embedded/heapless | [143368af9701](#licence-143368af9701), [035e70219855](#licence-035e70219855) |
 | heck (compile time only) | 0.4.1 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck | [143368af9701](#licence-143368af9701), [7b63ecd5f190](#licence-7b63ecd5f190) |
 | heck (compile time only) | 0.5.0 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck | [143368af9701](#licence-143368af9701), [7b63ecd5f190](#licence-7b63ecd5f190) |
@@ -165,8 +165,8 @@ SOFTWARE.
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | https://github.com/sunfishcode/linux-raw-sys | [3290ae0fbc9d](#licence-3290ae0fbc9d), [143368af9701](#licence-143368af9701), [ae6e99144a73](#licence-ae6e99144a73), [23f18e03dc49](#licence-23f18e03dc49) |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot | [143368af9701](#licence-143368af9701), [c9a75f18b9ab](#licence-c9a75f18b9ab) |
 | log | 0.4.34 | MIT OR Apache-2.0 | https://github.com/rust-lang/log | [143368af9701](#licence-143368af9701), [6485b8ed310d](#licence-6485b8ed310d) |
-| lru | 0.16.4 | MIT | https://github.com/jeromefroe/lru-rs.git | [a50b6cbe8a27](#licence-a50b6cbe8a27) |
-| lz4_flex | 0.11.6 | MIT | https://github.com/pseitz/lz4_flex | [0982c3339015](#licence-0982c3339015) |
+| lru | 0.19.2 | MIT | https://github.com/jeromefroe/lru-rs.git | [a50b6cbe8a27](#licence-a50b6cbe8a27) |
+| lz4_flex | 0.14.2 | MIT | https://github.com/pseitz/lz4_flex | [0982c3339015](#licence-0982c3339015) |
 | matrixmultiply | 0.3.11 | MIT/Apache-2.0 | https://github.com/bluss/matrixmultiply/ | [143368af9701](#licence-143368af9701), [792d075c7bad](#licence-792d075c7bad) |
 | memchr | 2.8.3 | Unlicense OR MIT | https://github.com/BurntSushi/memchr | [01c266bced4a](#licence-01c266bced4a), [0f96a83840e1](#licence-0f96a83840e1), [7e12e5df4bae](#licence-7e12e5df4bae) |
 | memmap2 | 0.9.11 | MIT OR Apache-2.0 | https://github.com/RazrFalcon/memmap2-rs | [688a07efeb90](#licence-688a07efeb90), [0d25d03b5ab4](#licence-0d25d03b5ab4) |
@@ -819,7 +819,7 @@ SOFTWARE.
 
 ### licence-0982c3339015
 
-File(s): LICENSE. Used by: lz4_flex 0.11.6.
+File(s): LICENSE. Used by: lz4_flex 0.14.2.
 
 ```text
 The MIT License (MIT)
@@ -1892,7 +1892,7 @@ express Statement of Purpose.
 
 ### licence-a50b6cbe8a27
 
-File(s): LICENSE. Used by: lru 0.16.4.
+File(s): LICENSE. Used by: lru 0.19.2.
 
 ```text
 MIT License
@@ -4908,7 +4908,7 @@ Apache License
 
 ### licence-ccc3098cda80
 
-File(s): LICENSE-APACHE. Used by: hdf5-core 0.12.1, hdf5-reader 0.12.1.
+File(s): LICENSE-APACHE. Used by: hdf5-core 0.13.0, hdf5-reader 0.13.0.
 
 ```text
 Apache License
@@ -6663,7 +6663,7 @@ DEALINGS IN THE SOFTWARE.
 
 ### licence-24a4eeee33af
 
-File(s): LICENSE-MIT. Used by: hdf5-core 0.12.1, hdf5-reader 0.12.1.
+File(s): LICENSE-MIT. Used by: hdf5-core 0.13.0, hdf5-reader 0.13.0.
 
 ```text
 MIT License

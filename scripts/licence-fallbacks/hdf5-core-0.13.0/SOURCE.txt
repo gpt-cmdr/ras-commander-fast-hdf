@@ -1,0 +1,7 @@
+The published hdf5-core 0.13.0 crate package ships no licence file.
+These texts are copied unmodified from https://github.com/roteiro-gis/netcdf-rust at commit
+b3b1fff03b8cb21ae824e378819411f081e34d10, the commit recorded in the package's .cargo_vcs_info.json
+(tag v0.13.0, ce676917c688c754bf6ea293bae72ce98b79605c, is one commit later and changes no files):
+  https://raw.githubusercontent.com/roteiro-gis/netcdf-rust/b3b1fff03b8cb21ae824e378819411f081e34d10/LICENSE-MIT
+  https://raw.githubusercontent.com/roteiro-gis/netcdf-rust/b3b1fff03b8cb21ae824e378819411f081e34d10/LICENSE-APACHE
+Retrieved 2026-12-11.

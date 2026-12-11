@@ -491,8 +491,8 @@ define how the bindings are used:
 
 ## Dependency provenance
 
-* `hdf5-reader`/`hdf5-core` 0.12.1 from crates.io (`roteiro-gis/netcdf-rust` tag
-  `v0.12.1`, `2807c87c1cc3f8f8aeccb83e5e4dfd3a1608a9f0`), `MIT OR Apache-2.0`, an ordinary
+* `hdf5-reader`/`hdf5-core` 0.13.0 from crates.io (`roteiro-gis/netcdf-rust` tag
+  `v0.13.0`; the packages record commit `b3b1fff03b8cb21ae824e378819411f081e34d10`), `MIT OR Apache-2.0`, an ordinary
   dependency of the engine (feature `hdf`). The engine's two read policies on top of it are
   in `src/hdf/reader.rs` (see [provenance.md](provenance.md#hdf5-reader)). The extension
   has no direct generic-reader dependency.

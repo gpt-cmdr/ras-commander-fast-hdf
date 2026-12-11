@@ -114,6 +114,40 @@ fn recorded_base_address_is_refused_by_the_datatype_decoder() {
 }
 
 #[test]
+fn superblock_base_address_is_the_location_and_the_recorded_base_is_read_by_the_engine() {
+    // Pins the split the engine relies on since hdf5-reader 0.12: the reader's
+    // `Superblock::base_address` is where it found the superblock, and the engine reads
+    // the base the superblock records itself (`recorded_base_address`). If a reader
+    // update reported the recorded value again, `wrap` would refuse these bytes whole;
+    // if the engine lost its own read, the datatype decoder would accept them.
+    use super::decode_budget::DecodeBudget;
+    use super::reader::File;
+    use std::sync::Arc;
+    let source =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/file_type/userblock.h5");
+    let bytes = std::fs::read(source).unwrap();
+    let budget = || Arc::new(DecodeBudget::new(u64::MAX, std::time::Duration::ZERO).unwrap());
+    // The bytes after the 128 KiB user block: superblock at 0, recorded base 131072.
+    let after = File::from_vec_with_options(
+        bytes[128 * 1024..].to_vec(),
+        hdf5_reader::OpenOptions::default(),
+        budget(),
+    )
+    .unwrap();
+    assert_eq!(after.superblock().base_address, 0);
+    assert_eq!(after.recorded_base_address(), 128 * 1024);
+    // The whole file: the superblock is found at 131072, which `wrap` refuses.
+    let whole =
+        File::from_vec_with_options(bytes, hdf5_reader::OpenOptions::default(), budget()).err();
+    match whole {
+        Some(hdf5_reader::error::Error::UnsupportedEncoding(m)) => {
+            assert_eq!(m, "non-zero superblock base address")
+        }
+        other => panic!("expected the user block to be refused, got {other:?}"),
+    }
+}
+
+#[test]
 fn szip_is_refused_in_any_position() {
     let gathers: &[(Slice, &[u64])] = &[
         (Slice::new(1, 5, 2), &[0, 7, 3]),

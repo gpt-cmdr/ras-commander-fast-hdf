@@ -51,10 +51,10 @@ feature; the pure-Rust engine features do not include it.
 
 ## HDF5 reader
 
-HDF5 decoding uses the `hdf5-reader` and `hdf5-core` crates 0.12.1 from
+HDF5 decoding uses the `hdf5-reader` and `hdf5-core` crates 0.13.0 from
 [roteiro-gis/netcdf-rust](https://github.com/roteiro-gis/netcdf-rust) (`MIT OR
-Apache-2.0`, copyright Ian Norden; tag `v0.12.1`, commit
-`2807c87c1cc3f8f8aeccb83e5e4dfd3a1608a9f0`), as ordinary crates.io dependencies with the
+Apache-2.0`, copyright Ian Norden; tag `v0.13.0`, packaged from commit
+`b3b1fff03b8cb21ae824e378819411f081e34d10`), as ordinary crates.io dependencies with the
 reader's `rayon` and `lz4` features. Up to 0.2.3 the engine compiled a copy of the 0.9.3
 reader with 14 local patches into the crate. Twelve of them are upstream in 0.10.0 and
 0.10.1:
@@ -74,7 +74,8 @@ reader with 14 local patches into the crate. Twelve of them are upstream in 0.10
 | 0012 soft links in old-style groups | #103 (`8c1c6d8`) |
 | 0013 row/column gathers, uncached reads, cache defaults | #106 (`1be2681`); selected-chunk index lookups for gathers: #111 (`269fcae`, 0.10.1) |
 
-The engine moved from 0.10.1 to 0.12.1 without local patches. Two things 0.12 can read stay refused
+The engine moved from 0.10.1 to 0.12.1 without local patches, and to 0.13.0, which changes only
+the reader's dependencies (`lru` 0.19, `lz4_flex` 0.14), without engine changes. Two things 0.12 can read stay refused
 by the engine until their values are compared with h5py: SZIP datasets, and files whose superblock
 is not at the start of the file (a user block). SZIP in a filtered fractal heap is not covered, like
 the unbounded-filter policy; HEC-RAS does not write such heaps.
