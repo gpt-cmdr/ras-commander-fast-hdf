@@ -1,5 +1,11 @@
+// The module shares the engine's exact predicates (`crate::predicates`), which link
+// the `robust` crate under the `mesh` feature.
+#![cfg(feature = "mesh")]
+
 #[path = "../src/python/fluvial_geometry.rs"]
 mod fluvial_geometry;
+#[path = "../src/predicates.rs"]
+mod predicates;
 use fluvial_geometry::*;
 
 fn grid(nx: usize, ny: usize) -> (Vec<[f64; 2]>, Vec<Vec<usize>>) {
