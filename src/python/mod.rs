@@ -9,6 +9,9 @@ pub mod fluvial;
 mod fluvial_bindings;
 #[allow(dead_code)] // pure-Rust kernels; parts are reached only from tests
 pub mod fluvial_geometry;
+#[cfg(test)]
+#[path = "fluvial_geometry_mesh_agreement.rs"]
+mod fluvial_geometry_mesh_agreement;
 #[allow(dead_code)] // pure-Rust kernels; parts are reached only from tests
 pub mod fluvial_topology;
 mod land_cover;

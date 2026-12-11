@@ -7,7 +7,16 @@
 //! Output rings are closed, canonicalized, and retain the supplied point IDs.
 //! Shells are counterclockwise, holes clockwise. Corner contacts stay separate.
 //! Minimum area removes complete polygons, including their holes, in square metres.
+//!
+//! Every orientation, collinearity and segment-contact decision uses the same
+//! adaptive-precision predicates (`crate::predicates`) as `mesh::validate_ring`, so the
+//! two validators agree on narrow and nearly collinear cells at projected (State Plane,
+//! UTM) coordinate magnitudes, where a raw `f64` cross product can round a strict turn
+//! to zero. Areas are shoelace sums at a ring-local origin with error-free products and
+//! Neumaier compensated summation, so the area-conservation check does not drift on long,
+//! high-aspect-ratio boundary rings.
 
+use crate::predicates::{orient2d, segment_contact, Contact, Orientation, Segment};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::time::Instant;
@@ -95,43 +104,93 @@ struct Edge {
     next: usize,
 }
 
-fn cross(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
-    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+/// Neumaier's compensated sum (Kahan-Babuska): the rounding error of every addition is
+/// carried in `compensation`, so the result does not drift with the number of terms.
+#[derive(Debug, Clone, Copy, Default)]
+struct CompensatedSum {
+    sum: f64,
+    compensation: f64,
 }
+impl CompensatedSum {
+    fn add(&mut self, x: f64) {
+        let t = self.sum + x;
+        self.compensation += if self.sum.abs() >= x.abs() {
+            (self.sum - t) + x
+        } else {
+            (x - t) + self.sum
+        };
+        self.sum = t;
+    }
+    fn value(self) -> f64 {
+        self.sum + self.compensation
+    }
+}
+/// `a * b` as an unevaluated sum `p + e` (Dekker's TwoProduct with Veltkamp splitting),
+/// exact unless the product or a split overflows or underflows. Plain multiplications and
+/// additions only, so the result is the same on every target and needs no FMA unit.
+fn two_product(a: f64, b: f64) -> (f64, f64) {
+    const SPLIT: f64 = 134_217_729.0; // 2^27 + 1
+    fn split(v: f64) -> (f64, f64) {
+        let c = SPLIT * v;
+        let hi = c - (c - v);
+        (hi, v - hi)
+    }
+    let p = a * b;
+    let ((ah, al), (bh, bl)) = (split(a), split(b));
+    let e = ((ah * bh - p) + ah * bl + al * bh) + al * bl;
+    // A split can overflow for |v| near f64::MAX; drop the correction term there.
+    (p, if e.is_finite() { e } else { 0.0 })
+}
+/// Shoelace area, positive for counterclockwise rings. Each term is translated to a
+/// ring-local origin (exact for vertices within a factor of two of it, as at projected CRS
+/// offsets), split into error-free products, and summed with compensation.
 fn signed_area(ring: &[usize], points: &[[f64; 2]]) -> f64 {
     let origin = points[ring[0]];
-    // Translate to a ring-local origin to avoid cancellation at projected CRS offsets.
-    ring.windows(2)
-        .map(|e| cross(origin, points[e[0]], points[e[1]]))
-        .sum::<f64>()
-        * 0.5
+    let mut sum = CompensatedSum::default();
+    for e in ring.windows(2) {
+        let (p, q) = (points[e[0]], points[e[1]]);
+        let (px, py) = (p[0] - origin[0], p[1] - origin[1]);
+        let (qx, qy) = (q[0] - origin[0], q[1] - origin[1]);
+        let (a, a_err) = two_product(px, qy);
+        let (b, b_err) = two_product(py, qx);
+        sum.add(a);
+        sum.add(-b);
+        sum.add(a_err);
+        sum.add(-b_err);
+    }
+    sum.value() * 0.5
 }
+/// Exact winding of a simple closed ring: the turn at its lexicographically lowest vertex,
+/// a convex-hull vertex whose neighbours are never collinear with it in a ring that has no
+/// zero-length edges and no backtracking adjacent edges.
+fn ring_orientation(ring: &[usize], points: &[[f64; 2]]) -> Orientation {
+    let n = ring.len() - 1;
+    let lowest = (0..n)
+        .min_by(|&i, &j| {
+            let (a, b) = (points[ring[i]], points[ring[j]]);
+            a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1]))
+        })
+        .expect("ring has at least three vertices");
+    orient2d(
+        points[ring[(lowest + n - 1) % n]],
+        points[ring[lowest]],
+        points[ring[lowest + 1]],
+    )
+}
+// The closed segment a-b contains p (exact).
 fn on_segment(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> bool {
-    cross(a, b, p) == 0.0
+    orient2d(a, b, p) == Orientation::Collinear
         && p[0] >= a[0].min(b[0])
         && p[0] <= a[0].max(b[0])
         && p[1] >= a[1].min(b[1])
         && p[1] <= a[1].max(b[1])
 }
+// The closed segments a-b and c-d share at least one point (exact; as mesh validation).
 fn intersects(a: [f64; 2], b: [f64; 2], c: [f64; 2], d: [f64; 2]) -> bool {
-    let (ab_c, ab_d, cd_a, cd_b) = (
-        cross(a, b, c),
-        cross(a, b, d),
-        cross(c, d, a),
-        cross(c, d, b),
-    );
-    (ab_c.signum() != ab_d.signum()
-        && ab_c != 0.0
-        && ab_d != 0.0
-        && cd_a.signum() != cd_b.signum()
-        && cd_a != 0.0
-        && cd_b != 0.0)
-        || on_segment(c, a, b)
-        || on_segment(d, a, b)
-        || on_segment(a, c, d)
-        || on_segment(b, c, d)
+    segment_contact(Segment::new(a, b), Segment::new(c, d)).is_some()
 }
-// 1 = strictly inside, 0 = boundary, -1 = outside. No epsilon or snapping.
+// 1 = strictly inside, 0 = boundary, -1 = outside. No epsilon or snapping: every
+// decision is an exact orientation or coordinate comparison.
 fn point_in_ring(p: [f64; 2], ring: &[usize], points: &[[f64; 2]]) -> i8 {
     let mut inside = false;
     for edge in ring.windows(2) {
@@ -140,8 +199,15 @@ fn point_in_ring(p: [f64; 2], ring: &[usize], points: &[[f64; 2]]) -> i8 {
             return 0;
         }
         if (a[1] > p[1]) != (b[1] > p[1]) {
-            let x = a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1]);
-            if x > p[0] {
+            // The edge crosses the horizontal line through p strictly to the right of p
+            // exactly when p lies left of the upward-directed edge.
+            let side = orient2d(a, b, p);
+            let crosses = if b[1] > a[1] {
+                side == Orientation::CounterClockwise
+            } else {
+                side == Orientation::Clockwise
+            };
+            if crosses {
                 inside = !inside;
             }
         }
@@ -237,15 +303,14 @@ fn checked_ring(
     }
     let len = ring.len() - 1;
     for i in 0..len {
-        // Adjacent edges may not double back along the same segment.
+        // Adjacent edges may not double back along the same segment: a collinear overlap
+        // of positive length, exactly as mesh validation rejects a backtracking edge.
         let (a, b, c) = (
             points[ring[i]],
             points[ring[(i + 1) % len]],
             points[ring[(i + 2) % len]],
         );
-        if cross(a, b, c) == 0.0
-            && ((a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1])) > 0.0
-        {
+        if segment_contact(Segment::new(a, b), Segment::new(b, c)) == Some(Contact::Collinear) {
             return Err(GeometryError::InvalidRing {
                 cell,
                 reason: "overlapping adjacent edges",
@@ -268,14 +333,19 @@ fn checked_ring(
             }
         }
     }
+    // A simple ring has zero area exactly when all its vertices are collinear; decide that
+    // with the exact predicate, as mesh validation does, not from a rounded area.
+    let collinear = ring[2..len]
+        .iter()
+        .all(|&p| orient2d(points[ring[0]], points[ring[1]], points[p]) == Orientation::Collinear);
     let area = signed_area(&ring, points);
-    if !area.is_finite() || area == 0.0 {
+    if collinear || !area.is_finite() || area == 0.0 {
         return Err(GeometryError::InvalidRing {
             cell,
             reason: "nonfinite or zero area",
         });
     }
-    if area < 0.0 {
+    if ring_orientation(&ring, points) == Orientation::Clockwise {
         ring.reverse();
     }
     Ok((ring, area.abs()))
@@ -344,7 +414,7 @@ pub fn polygonize(
     validate_points(points)?;
     let mut edges = Vec::<Edge>::new();
     let mut edge_map: HashMap<(u32, usize, usize), Vec<usize>> = HashMap::new();
-    let mut expected_area = BTreeMap::<(u32, u8), f64>::new();
+    let mut expected_area = BTreeMap::<(u32, u8), CompensatedSum>::new();
     for (cell, source) in cell_rings.iter().enumerate() {
         let (ring, area) = checked_ring(points, source, cell)?;
         if !(area * factor).is_finite() {
@@ -354,9 +424,10 @@ pub fn polygonize(
             });
         }
         let len = ring.len() - 1;
-        *expected_area
+        expected_area
             .entry((mesh_ids[cell], labels[cell]))
-            .or_default() += area.abs();
+            .or_default()
+            .add(area);
         let offset = edges.len();
         for i in 0..len {
             let (a, b) = (ring[i], ring[i + 1]);
@@ -449,18 +520,25 @@ pub fn polygonize(
         // hole-area subtractions must not depend on source cell enumeration.
         rings.sort();
         let mut polygons = Vec::<Polygon>::new();
+        // Shell area less hole areas per polygon, and over the whole region, compensated.
+        let mut polygon_areas = Vec::<CompensatedSum>::new();
+        let mut actual = CompensatedSum::default();
         let mut holes = Vec::new();
         for ring in rings {
-            let area = signed_area(&ring, points);
+            let area = signed_area(&ring, points) * factor;
             if area > 0.0 {
                 polygons.push(Polygon {
                     shell: ring,
                     holes: Vec::new(),
-                    area_m2: area * factor,
+                    area_m2: area,
                 });
+                let mut sum = CompensatedSum::default();
+                sum.add(area);
+                polygon_areas.push(sum);
             } else {
-                holes.push((ring, -area * factor));
+                holes.push((ring, -area));
             }
+            actual.add(area);
         }
         for (hole, area) in holes {
             let mut containers = Vec::new();
@@ -481,11 +559,14 @@ pub fn polygonize(
                         .total_cmp(&signed_area(&polygons[b].shell, points))
                 })
                 .ok_or(GeometryError::OrphanHole { mesh_id, label })?;
-            polygons[owner].area_m2 -= area;
+            polygon_areas[owner].add(-area);
             polygons[owner].holes.push(hole);
         }
-        let actual: f64 = polygons.iter().map(|p| p.area_m2).sum();
-        let expected = expected_area[&(mesh_id, label)] * factor;
+        for (polygon, area) in polygons.iter_mut().zip(&polygon_areas) {
+            polygon.area_m2 = area.value();
+        }
+        let actual = actual.value();
+        let expected = expected_area[&(mesh_id, label)].value() * factor;
         if !actual.is_finite()
             || !expected.is_finite()
             || (actual - expected).abs() > expected.abs().max(1.0) * 1e-9
@@ -517,4 +598,241 @@ pub fn polygonize(
         regions,
         diagnostics,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // US State Plane (feet) magnitudes. C lies strictly right of the directed line A -> B
+    // (the exact determinant is negative), but the raw f64 cross product rounds both of
+    // its products to the same double and returns exactly zero: a false collinearity.
+    const A: [f64; 2] = [3_000_001.147_926_286, 10_000_001.087_451_553];
+    const B: [f64; 2] = [3_000_017.410_893_513_4, 10_000_013.666_932_44];
+    const C: [f64; 2] = [3_000_011.662_087_667_7, 10_000_009.220_204_346];
+
+    /// The cross product and area this module used before adopting `crate::predicates`.
+    fn raw_cross(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> f64 {
+        (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    }
+    fn raw_on_segment(p: [f64; 2], a: [f64; 2], b: [f64; 2]) -> bool {
+        raw_cross(a, b, p) == 0.0
+            && p[0] >= a[0].min(b[0])
+            && p[0] <= a[0].max(b[0])
+            && p[1] >= a[1].min(b[1])
+            && p[1] <= a[1].max(b[1])
+    }
+    fn uncompensated_signed_area(ring: &[usize], points: &[[f64; 2]]) -> f64 {
+        let origin = points[ring[0]];
+        ring.windows(2)
+            .map(|e| raw_cross(origin, points[e[0]], points[e[1]]))
+            .sum::<f64>()
+            * 0.5
+    }
+
+    /// Every double of magnitude at least 2^21 is a multiple of 2^-31, so these
+    /// coordinates map exactly onto an integer lattice where i128 arithmetic is exact.
+    fn lattice(v: f64) -> i128 {
+        let scaled = v * 2f64.powi(31);
+        assert!(v.abs() >= 2f64.powi(21) && scaled.fract() == 0.0, "{v}");
+        scaled as i128
+    }
+    fn exact_orientation(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> Orientation {
+        let [a, b, c] = [a, b, c].map(|p| [lattice(p[0]), lattice(p[1])]);
+        let det = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        match det.signum() {
+            1 => Orientation::CounterClockwise,
+            -1 => Orientation::Clockwise,
+            _ => Orientation::Collinear,
+        }
+    }
+    /// Exact signed shoelace area, rounded once to f64.
+    fn exact_signed_area(ring: &[usize], points: &[[f64; 2]]) -> f64 {
+        let o = [lattice(points[ring[0]][0]), lattice(points[ring[0]][1])];
+        let twice: i128 = ring
+            .windows(2)
+            .map(|e| {
+                let p = [
+                    lattice(points[e[0]][0]) - o[0],
+                    lattice(points[e[0]][1]) - o[1],
+                ];
+                let q = [
+                    lattice(points[e[1]][0]) - o[0],
+                    lattice(points[e[1]][1]) - o[1],
+                ];
+                p[0] * q[1] - p[1] * q[0]
+            })
+            .sum();
+        twice as f64 / 2f64.powi(63)
+    }
+
+    #[test]
+    fn exact_predicate_sees_the_turn_raw_cross_rounds_to_zero() {
+        assert_eq!(raw_cross(A, B, C), 0.0, "fixture must defeat raw f64");
+        assert_eq!(exact_orientation(A, B, C), Orientation::Clockwise);
+        for (p, q, r) in [(A, B, C), (B, C, A), (C, A, B), (B, A, C), (A, C, B)] {
+            assert_eq!(orient2d(p, q, r), exact_orientation(p, q, r));
+        }
+        // C is inside the bounding box of A-B, so the raw test called it a point of A-B.
+        assert!(raw_on_segment(C, A, B));
+        assert!(!on_segment(C, A, B));
+        // A true interior point on a State Plane segment: B is the exact midpoint of A -> B2
+        // (B2 - A = 2 * (B - A) is exact on the f64 lattice, whereas (A + B)/2 rounds by 0.5 ULP).
+        let b2 = [A[0] + 2.0 * (B[0] - A[0]), A[1] + 2.0 * (B[1] - A[1])];
+        assert_eq!(exact_orientation(A, b2, B), Orientation::Collinear);
+        assert!(on_segment(B, A, b2));
+        // Segment contact through C: the raw test reported a touch, the exact one none
+        // unless the segment actually reaches A-B.
+        let far = [C[0] + 2.0 * (B[1] - A[1]), C[1] - 2.0 * (B[0] - A[0])];
+        assert!(!intersects(A, B, C, far));
+        assert!(intersects(A, b2, B, far));
+    }
+
+    #[test]
+    fn thin_state_plane_triangle_is_valid_and_wound_exactly() {
+        let points = vec![A, B, C];
+        // The raw shoelace sum is zero, so this cell used to be rejected as zero-area.
+        assert_eq!(uncompensated_signed_area(&[0, 1, 2, 0], &points), 0.0);
+        let exact = exact_signed_area(&[0, 1, 2, 0], &points);
+        assert!(exact < 0.0);
+        let area = signed_area(&[0, 1, 2, 0], &points);
+        assert!(
+            (area - exact).abs() <= exact.abs() * 1e-15,
+            "{area} vs {exact}"
+        );
+        assert_eq!(
+            ring_orientation(&[0, 1, 2, 0], &points),
+            Orientation::Clockwise
+        );
+
+        assert!(validate_cells(&points, &[vec![0, 1, 2]])
+            .unwrap()
+            .is_empty());
+        let g = polygonize(&points, &[vec![0, 1, 2]], &[0], &[1], 1.0, 0.0).unwrap();
+        let polygon = &g.regions[0].polygons[0];
+        // Clockwise input becomes a counterclockwise shell.
+        assert_eq!(polygon.shell, vec![0, 2, 1, 0]);
+        assert!((polygon.area_m2 + exact).abs() <= exact.abs() * 1e-15);
+    }
+
+    #[test]
+    fn near_touch_at_state_plane_scale_is_not_a_self_intersection() {
+        // A simple dart: C sits a sub-micrometre distance right of the nonadjacent edge
+        // A-B. The raw predicate saw C on A-B and reported a self-intersection.
+        let d = [C[0] + 2.0 * (B[1] - A[1]), C[1] - 2.0 * (B[0] - A[0])];
+        let points = vec![A, B, C, d];
+        assert!(raw_on_segment(points[2], points[0], points[1]));
+        assert!(validate_cells(&points, &[vec![0, 1, 2, 3]])
+            .unwrap()
+            .is_empty());
+        let exact = exact_signed_area(&[0, 1, 2, 3, 0], &points);
+        let area = signed_area(&[0, 1, 2, 3, 0], &points);
+        assert!((area - exact).abs() <= exact.abs() * 1e-15);
+        let winding = if exact > 0.0 {
+            Orientation::CounterClockwise
+        } else {
+            Orientation::Clockwise
+        };
+        assert_eq!(ring_orientation(&[0, 1, 2, 3, 0], &points), winding);
+
+        // A vertex exactly on a nonadjacent edge (B is the exact midpoint of A -> b2)
+        // is still a self-intersection.
+        let b2 = [A[0] + 2.0 * (B[0] - A[0]), A[1] + 2.0 * (B[1] - A[1])];
+        let e = [A[0] + 2.0 * (B[1] - A[1]), A[1] - 2.0 * (B[0] - A[0])];
+        let touching = vec![A, b2, d, B, e];
+        assert_eq!(
+            validate_cells(&touching, &[vec![0, 1, 2, 3, 4]]).unwrap(),
+            vec![(0, "self-intersection".to_string())]
+        );
+    }
+
+    #[test]
+    fn point_in_ring_classifies_a_near_boundary_point_exactly() {
+        let left = [C[0] - 2.0 * (B[1] - A[1]), C[1] + 2.0 * (B[0] - A[0])];
+        let right = [C[0] + 2.0 * (B[1] - A[1]), C[1] - 2.0 * (B[0] - A[0])];
+        let points = vec![A, B, left, right, C];
+        // Raw f64 put C on edge A-B (boundary, 0) of both triangles.
+        assert!(raw_on_segment(C, A, B));
+        for ring in [vec![0, 1, 2, 0], vec![0, 2, 1, 0]] {
+            assert_eq!(point_in_ring(C, &ring, &points), -1, "{ring:?}");
+        }
+        for ring in [vec![0, 1, 3, 0], vec![0, 3, 1, 0]] {
+            assert_eq!(point_in_ring(C, &ring, &points), 1, "{ring:?}");
+        }
+        // B is the exact midpoint of A -> B2, so point_in_ring classifies it as boundary (0).
+        let b2 = [A[0] + 2.0 * (B[0] - A[0]), A[1] + 2.0 * (B[1] - A[1])];
+        let pts_b2 = vec![A, b2, right];
+        assert_eq!(point_in_ring(B, &[0, 1, 2, 0], &pts_b2), 0);
+    }
+
+    #[test]
+    fn compensated_sum_and_two_product_are_exact_where_plain_arithmetic_is_not() {
+        let mut sum = CompensatedSum::default();
+        for x in [1.0, 1e100, 1.0, -1e100] {
+            sum.add(x);
+        }
+        assert_eq!(sum.value(), 2.0);
+        assert_eq!([1.0, 1e100, 1.0, -1e100].iter().sum::<f64>(), 0.0);
+
+        let (a, b) = (C[0] - A[0], B[1] - A[1]);
+        let (p, e) = two_product(a, b);
+        assert_ne!(e, 0.0, "the product must need more than 53 bits");
+        let la = lattice(C[0]) - lattice(A[0]);
+        let lb = lattice(B[1]) - lattice(A[1]);
+        let exact = la * lb; // units of 2^-62
+        let scale = 2f64.powi(62);
+        assert_eq!(lattice_scaled(p, scale) + lattice_scaled(e, scale), exact);
+    }
+    fn lattice_scaled(v: f64, scale: f64) -> i128 {
+        let s = v * scale;
+        assert_eq!(s.fract(), 0.0);
+        s as i128
+    }
+
+    /// A 100 km corridor 0.3 ft wide that meanders 60 km across a State Plane origin:
+    /// 100,000 narrow cells, one 200,002-vertex boundary ring. Fan terms of the shoelace
+    /// sum reach 1e9 and more while the area is 3e4, so the uncompensated sum drifts past
+    /// the 1e-9 area-conservation tolerance; the compensated sum does not.
+    #[test]
+    fn long_meandering_corridor_conserves_area_at_state_plane_origin() {
+        const N: usize = 100_000;
+        const PERIOD: usize = N / 20; // ten meanders
+        let (x0, y0, amplitude, width) = (3_000_000.0, 10_000_000.0, 60_000.0, 0.3);
+        // Triangle wave from IEEE-exact operations only, so the fixture is the same on
+        // every platform (no libm).
+        let lower: Vec<[f64; 2]> = (0..=N)
+            .map(|i| {
+                let k = i % (2 * PERIOD);
+                let k = if k < PERIOD { k } else { 2 * PERIOD - k };
+                [x0 + i as f64, y0 + amplitude * k as f64 / PERIOD as f64]
+            })
+            .collect();
+        let mut points = lower.clone();
+        points.extend(lower.iter().map(|p| [p[0], p[1] + width]));
+        let cells: Vec<Vec<usize>> = (0..N)
+            .map(|i| vec![i, i + 1, N + 2 + i, N + 1 + i])
+            .collect();
+        let mut shell: Vec<usize> = (0..=N).collect();
+        shell.extend((N + 1..=2 * N + 1).rev());
+        shell.push(0);
+
+        let exact = exact_signed_area(&shell, &points);
+        assert!(exact > 0.0);
+        let old = uncompensated_signed_area(&shell, &points);
+        let old_error = (old - exact).abs() / exact;
+        assert!(
+            old_error > 1e-9,
+            "fixture must defeat the old sum: {old_error:e}"
+        );
+        let new_error = (signed_area(&shell, &points) - exact).abs() / exact;
+        assert!(new_error <= 1e-14, "{new_error:e}");
+
+        let g = polygonize(&points, &cells, &vec![7; N], &vec![1; N], 1.0, 0.0).unwrap();
+        assert_eq!(g.regions.len(), 1);
+        let polygons = &g.regions[0].polygons;
+        assert_eq!(polygons.len(), 1);
+        assert_eq!(polygons[0].shell, shell);
+        assert!(polygons[0].holes.is_empty());
+        assert!((polygons[0].area_m2 - exact).abs() / exact <= 1e-14);
+    }
 }
