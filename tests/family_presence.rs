@@ -8,8 +8,8 @@
 //! Synthetic cases (generator: tests/generate_presence_fixtures.py) pin every reader's exact
 //! outcome; every committed HDF5 fixture, and every file below `RAS_PRESENCE_CORPUS` when set,
 //! is compared.
-use ras_commander_fast_hdf::hdf::presence::{FamilyPresence, LayerFamily, LAYER_FAMILIES};
-use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, DEFAULT_MAX_BYTES};
+use ras_commander_fast_hdf::hdf::presence::{FamilyPresence, LAYER_FAMILIES, LayerFamily};
+use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, ReadOnlyHdfSession};
 use ras_commander_fast_hdf::{Reported, Result};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};

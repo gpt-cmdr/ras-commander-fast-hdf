@@ -22,7 +22,7 @@
 //! The panic-injection hooks (`_panic_for_test` here and on `HdfSession`) are
 //! compiled only with the `test-hooks` feature; release wheels leave it off.
 use std::any::Any;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Once;
 
 use pyo3::exceptions::PyRuntimeError;

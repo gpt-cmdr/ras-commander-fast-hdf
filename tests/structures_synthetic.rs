@@ -2,10 +2,10 @@
 //! Synthetic structure fixtures (generator tests/fixtures/structures/make_fixtures.py with a
 //! SHA256 manifest and hand-written expectations): malformed layouts must map to the exact
 //! Capability/ErrorKind outcomes, with per-family isolation.
+use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
 use ras_commander_fast_hdf::hdf::structures::{ColumnLabelSource, StructureFamilyKind as K};
 use ras_commander_fast_hdf::hdf::units::UnitsSource;
 use ras_commander_fast_hdf::hdf::xs1d::ResultFamily;
-use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
 use ras_commander_fast_hdf::hdf::{NumericKind, NumericValues, ReadOnlyHdfSession, Slice};
 use ras_commander_fast_hdf::{Capability, ErrorKind, UnsupportedCode};
 use sha2::{Digest, Sha256};

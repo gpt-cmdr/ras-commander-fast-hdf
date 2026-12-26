@@ -104,10 +104,11 @@ fn multi_part_lines_and_bad_ranges() {
     assert_eq!(e.kind, ErrorKind::Corrupt);
     let e = s.xs_interpolation_surfaces(MAX).unwrap_err();
     assert_eq!(e.kind, ErrorKind::Corrupt);
-    assert!(s
-        .one_d_line_family(L::RiverFlowPaths, MAX)
-        .unwrap()
-        .is_unavailable());
+    assert!(
+        s.one_d_line_family(L::RiverFlowPaths, MAX)
+            .unwrap()
+            .is_unavailable()
+    );
 }
 
 #[test]
@@ -273,11 +274,13 @@ fn one_d_structure_families_are_isolated() {
         status(&steady.status),
         ("unsupported", Some(UnsupportedCode::IdentityLayout))
     );
-    assert!(steady
-        .status
-        .reason()
-        .unwrap()
-        .contains("unqualified layout"));
+    assert!(
+        steady
+            .status
+            .reason()
+            .unwrap()
+            .contains("unqualified layout")
+    );
     assert_eq!(
         s.one_d_structure_inventory(K::LateralStructure, ResultMode::Unsteady, MAX)
             .unwrap_err()

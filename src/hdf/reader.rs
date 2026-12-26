@@ -62,8 +62,8 @@
 //! decode budget ([`super::decode_budget`]) after the policy admits it and
 //! before the reader allocates, and holds it until the read returns.
 use super::decode_budget::{DecodeBudget, Reservation};
-use h5::messages::layout::DataLayout;
 use h5::messages::HdfMessage;
+use h5::messages::layout::DataLayout;
 use hdf5_reader as h5;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -305,10 +305,10 @@ impl File {
             {
                 return Ok(Some(Refusal::UnqualifiedSzip));
             }
-            if let Some((_, earlier)) = pipeline.filters.split_last() {
-                if let Some(f) = earlier.iter().find(|f| !bounded_filter(f.id)) {
-                    return Ok(Some(Refusal::UnboundedFilter(f.id)));
-                }
+            if let Some((_, earlier)) = pipeline.filters.split_last()
+                && let Some(f) = earlier.iter().find(|f| !bounded_filter(f.id))
+            {
+                return Ok(Some(Refusal::UnboundedFilter(f.id)));
             }
         }
         Ok(None)

@@ -104,16 +104,16 @@ impl Accumulator {
         offset: Option<Vec<f32>>,
         threshold: Option<f32>,
     ) -> crate::Result<Self> {
-        if let Some(offset) = &offset {
-            if offset.len() != elements {
-                return Err(Error::new(
-                    ErrorKind::InvalidRequest,
-                    format!(
-                        "offset length {} does not match element count {elements}",
-                        offset.len()
-                    ),
-                ));
-            }
+        if let Some(offset) = &offset
+            && offset.len() != elements
+        {
+            return Err(Error::new(
+                ErrorKind::InvalidRequest,
+                format!(
+                    "offset length {} does not match element count {elements}",
+                    offset.len()
+                ),
+            ));
         }
         if threshold.is_some_and(|t| !t.is_finite()) {
             return Err(Error::new(
@@ -206,12 +206,12 @@ impl Accumulator {
                         maximum[j] = v;
                         peak[j] = index;
                     }
-                    if let (Some(t), Some((counts, first))) = (threshold, exceed.as_mut()) {
-                        if v >= t {
-                            counts[j] += 1;
-                            if first[j] < 0 {
-                                first[j] = index;
-                            }
+                    if let (Some(t), Some((counts, first))) = (threshold, exceed.as_mut())
+                        && v >= t
+                    {
+                        counts[j] += 1;
+                        if first[j] < 0 {
+                            first[j] = index;
                         }
                     }
                 }
@@ -471,7 +471,7 @@ impl crate::hdf::ReadOnlyHdfSession {
                 return Err(Error::unsupported(
                     crate::UnsupportedCode::Encoding,
                     "temporal reductions support float32/float64",
-                ))
+                ));
             }
         };
         let (times, elements) = (cap.shape[0], cap.shape[1]);
@@ -520,7 +520,7 @@ impl crate::hdf::ReadOnlyHdfSession {
                     return Err(Error::new(
                         ErrorKind::Corrupt,
                         "series datatype changed within session",
-                    ))
+                    ));
                 }
             };
             let expected = usize::try_from(end - start)

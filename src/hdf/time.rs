@@ -5,8 +5,8 @@
 //! is itself a civil (zone-less) instant. The exact raw strings and raw integers are
 //! always retained next to every derived value.
 use super::{
-    encoding::map_error, metadata::MetadataValue, metadata_proof as proof, xs1d::UNSTEADY,
-    NumericKind, NumericValues, ReadOnlyHdfSession, Slice,
+    NumericKind, NumericValues, ReadOnlyHdfSession, Slice, encoding::map_error,
+    metadata::MetadataValue, metadata_proof as proof, xs1d::UNSTEADY,
 };
 use crate::capability::absent_ok;
 use crate::{Error, ErrorKind, Result, UnsupportedCode};
@@ -409,7 +409,7 @@ impl ReadOnlyHdfSession {
                     return Err(unsupported(
                         UnsupportedCode::Encoding,
                         format!("{p} must be proven f32/f64"),
-                    ))
+                    ));
                 }
             };
             if v.iter().any(|x| !x.is_finite()) {
@@ -432,14 +432,14 @@ impl ReadOnlyHdfSession {
             match proof::decode(&pr, &ds.read_raw_bytes().map_err(map_error)?, ds.shape()[0])? {
                 MetadataValue::Strings(v) => Some(v),
                 MetadataValue::Unsupported { code, reason } => {
-                    return Err(unsupported(code, format!("{p}: {reason}")))
+                    return Err(unsupported(code, format!("{p}: {reason}")));
                 }
                 MetadataValue::Corrupt { reason } => return Err(corrupt(format!("{p}: {reason}"))),
                 _ => {
                     return Err(unsupported(
                         UnsupportedCode::Encoding,
                         format!("{p} is not proven fixed text"),
-                    ))
+                    ));
                 }
             }
         } else {
@@ -457,16 +457,16 @@ impl ReadOnlyHdfSession {
                     match proof::decode(&pr, &raw, ds.shape()[0])? {
                         MetadataValue::Strings(v) => raw_ms_strings = Some(v),
                         MetadataValue::Unsupported { code, reason } => {
-                            return Err(unsupported(code, format!("{p}: {reason}")))
+                            return Err(unsupported(code, format!("{p}: {reason}")));
                         }
                         MetadataValue::Corrupt { reason } => {
-                            return Err(corrupt(format!("{p}: {reason}")))
+                            return Err(corrupt(format!("{p}: {reason}")));
                         }
                         _ => {
                             return Err(unsupported(
                                 UnsupportedCode::Encoding,
                                 format!("{p} is not proven fixed text"),
-                            ))
+                            ));
                         }
                     }
                 }
@@ -486,7 +486,7 @@ impl ReadOnlyHdfSession {
                             return Err(unsupported(
                                 UnsupportedCode::Encoding,
                                 format!("{p} integer must be i64/u64"),
-                            ))
+                            ));
                         }
                     };
                 }
@@ -494,7 +494,7 @@ impl ReadOnlyHdfSession {
                     return Err(unsupported(
                         UnsupportedCode::Schema,
                         format!("{p} must be fixed text or an integer dataset"),
-                    ))
+                    ));
                 }
             }
         }
@@ -510,12 +510,12 @@ impl ReadOnlyHdfSession {
                 "time axis lengths disagree (Time/Date Stamp/ms): {lens:?}"
             )));
         }
-        if let Some(e) = expected_rows {
-            if e != rows {
-                return Err(corrupt(format!(
-                    "time axis has {rows} rows but results have {e}"
-                )));
-            }
+        if let Some(e) = expected_rows
+            && e != rows
+        {
+            return Err(corrupt(format!(
+                "time axis has {rows} rows but results have {e}"
+            )));
         }
         let mut hour_2400_rows = Vec::new();
         let mut parse_axis =
@@ -547,13 +547,13 @@ impl ReadOnlyHdfSession {
                     ,
             )
         });
-        if let Some(raw) = &raw_ms {
-            if let Some(i) = raw.windows(2).position(|w| w[1] <= w[0]) {
-                return Err(corrupt(format!(
-                    "integer Time Date Stamp (ms) is not strictly increasing at row {}",
-                    i + 1
-                )));
-            }
+        if let Some(raw) = &raw_ms
+            && let Some(i) = raw.windows(2).position(|w| w[1] <= w[0])
+        {
+            return Err(corrupt(format!(
+                "integer Time Date Stamp (ms) is not strictly increasing at row {}",
+                i + 1
+            )));
         }
         let stored_ms = ms_string_ms;
         if let (Some(ms), Some(sm)) = (&stored_ms, &string_ms) {
@@ -598,21 +598,21 @@ impl ReadOnlyHdfSession {
                 }
             }
         }
-        if let Some(ms) = &ms_since_epoch {
-            if let Some(i) = ms.windows(2).position(|w| w[1] <= w[0]) {
-                return Err(corrupt(format!(
-                    "time axis is not strictly increasing at row {}",
-                    i + 1
-                )));
-            }
+        if let Some(ms) = &ms_since_epoch
+            && let Some(i) = ms.windows(2).position(|w| w[1] <= w[0])
+        {
+            return Err(corrupt(format!(
+                "time axis is not strictly increasing at row {}",
+                i + 1
+            )));
         }
-        if let Some(d) = &days {
-            if let Some(i) = d.windows(2).position(|w| w[1] <= w[0]) {
-                return Err(corrupt(format!(
-                    "Time days are not strictly increasing at row {}",
-                    i + 1
-                )));
-            }
+        if let Some(d) = &days
+            && let Some(i) = d.windows(2).position(|w| w[1] <= w[0])
+        {
+            return Err(corrupt(format!(
+                "Time days are not strictly increasing at row {}",
+                i + 1
+            )));
         }
         let timestamps = ms_since_epoch
             .as_ref()

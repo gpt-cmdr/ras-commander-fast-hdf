@@ -1,8 +1,8 @@
 #![cfg(feature = "hdf")]
-use ras_commander_fast_hdf::hdf::ResultMode;
 use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
+use ras_commander_fast_hdf::hdf::ResultMode;
 use ras_commander_fast_hdf::schema::MeshNameIssue;
-use ras_commander_fast_hdf::{hdf::ReadOnlyHdfSession, Capability, ErrorKind};
+use ras_commander_fast_hdf::{Capability, ErrorKind, hdf::ReadOnlyHdfSession};
 fn session(name: &str) -> ReadOnlyHdfSession {
     ReadOnlyHdfSession::open(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -39,9 +39,11 @@ fn every_block_and_explicit_steady_state_is_reported() {
         .filter(|b| b.mode == ResultMode::Unsteady)
         .collect::<Vec<_>>();
     assert_eq!(blocks.len(), 2);
-    assert!(blocks
-        .iter()
-        .all(|b| b.results.capability.is_supported() && b.results.variables.len() == 1));
+    assert!(
+        blocks
+            .iter()
+            .all(|b| b.results.capability.is_supported() && b.results.variables.len() == 1)
+    );
     assert!(m.results.capability.is_supported());
     let m = session("steady")
         .mesh_inventory(DEFAULT_MAX_BYTES)
@@ -51,10 +53,11 @@ fn every_block_and_explicit_steady_state_is_reported() {
         m.results.capability,
         Capability::Unavailable { .. }
     ));
-    assert!(m
-        .output_blocks
-        .iter()
-        .any(|b| b.mode == ResultMode::Steady && b.results.capability.is_supported()));
+    assert!(
+        m.output_blocks
+            .iter()
+            .any(|b| b.mode == ResultMode::Steady && b.results.capability.is_supported())
+    );
     let m = session("steady-unknown")
         .mesh_inventory(DEFAULT_MAX_BYTES)
         .unwrap()
@@ -109,11 +112,12 @@ fn absent_unsteady_blocks_and_empty_inventory_are_explicit() {
         .mesh_inventory(DEFAULT_MAX_BYTES)
         .unwrap()
         .remove(0);
-    assert!(m
-        .output_blocks
-        .iter()
-        .filter(|b| b.mode == ResultMode::Unsteady)
-        .all(|b| matches!(b.results.capability, Capability::Unavailable { .. })));
+    assert!(
+        m.output_blocks
+            .iter()
+            .filter(|b| b.mode == ResultMode::Unsteady)
+            .all(|b| matches!(b.results.capability, Capability::Unavailable { .. }))
+    );
     assert_eq!(
         session("empty")
             .mesh_inventory(DEFAULT_MAX_BYTES)

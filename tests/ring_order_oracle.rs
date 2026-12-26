@@ -10,7 +10,7 @@
 #![cfg(feature = "mesh")]
 use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
 use ras_commander_fast_hdf::mesh::{GeometryPolicy, OmissionKind};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 

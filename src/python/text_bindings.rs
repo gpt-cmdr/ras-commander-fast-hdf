@@ -18,7 +18,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict, PyList};
 
 use crate::python::ras_text::{
-    apply_batch, Diagnostic, EditBatch, GeometryIndex, Severity, TextDocument, TextError,
+    Diagnostic, EditBatch, GeometryIndex, Severity, TextDocument, TextError, apply_batch,
 };
 
 /// Version of the text binding contract, independent of `API_VERSION`.
@@ -392,17 +392,17 @@ fn text_geometry_edit<'py>(
                 other => {
                     return Err(TextEditError::new_err(format!(
                         "unsupported edit operation '{other}'"
-                    )))
-                }
-            };
-            if let Some(block) = key.and_then(|k| index.node_block(node, k)) {
-                if has_error(&index.diagnostics, block_lines(block)) {
-                    return Err(TextParseError::new_err(format!(
-                        "refusing to edit malformed {} block at line {}",
-                        block.key,
-                        block.header_line + 1
                     )));
                 }
+            };
+            if let Some(block) = key.and_then(|k| index.node_block(node, k))
+                && has_error(&index.diagnostics, block_lines(block))
+            {
+                return Err(TextParseError::new_err(format!(
+                    "refusing to edit malformed {} block at line {}",
+                    block.key,
+                    block.header_line + 1
+                )));
             }
             let part = match kind.as_str() {
                 "station_elevation" => {

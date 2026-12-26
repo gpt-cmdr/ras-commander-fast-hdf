@@ -283,9 +283,10 @@ fn real_catalog_matches_frozen_python_and_raw_oracles() {
         }
         // Check declared controls independently against raw bytes as well as the Python oracle.
         let text = String::from_utf8_lossy(&before_plan);
-        assert!(text
-            .lines()
-            .any(|line| line.trim_end_matches('\r') == format!("Plan Title={}", plan.title)));
+        assert!(
+            text.lines()
+                .any(|line| line.trim_end_matches('\r') == format!("Plan Title={}", plan.title))
+        );
         assert_eq!(fs::read(&project_path).unwrap(), before_project);
         assert_eq!(fs::read(&plan_path).unwrap(), before_plan);
         println!(

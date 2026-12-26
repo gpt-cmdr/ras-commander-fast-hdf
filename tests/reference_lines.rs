@@ -4,8 +4,8 @@
 //! opt-in, on whole real plans against an independent h5py oracle.
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{families::ReadFamily, stored::StoredValues, NumericValues, ReadOnlyHdfSession},
     Capability, ErrorKind, UnsupportedCode,
+    hdf::{NumericValues, ReadOnlyHdfSession, families::ReadFamily, stored::StoredValues},
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};

@@ -189,14 +189,16 @@ mod tests {
         )
         .unwrap();
         for second in [Ok(changed), Err(fail("cancelled producer"))] {
-            assert!(export_batches(
-                batch.schema(),
-                vec![Ok(batch.clone()), second],
-                &output,
-                Format::Arrow,
-                2
-            )
-            .is_err());
+            assert!(
+                export_batches(
+                    batch.schema(),
+                    vec![Ok(batch.clone()), second],
+                    &output,
+                    Format::Arrow,
+                    2
+                )
+                .is_err()
+            );
             assert!(!output.exists());
             assert_eq!(temp.path().read_dir().unwrap().count(), 0);
         }

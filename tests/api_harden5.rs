@@ -97,7 +97,7 @@ fn stable_snake_case_spellings() {
 #[test]
 #[allow(deprecated)]
 fn deprecated_mode_aliases_are_the_shared_type() {
-    use ras_commander_fast_hdf::hdf::{xs1d::XsResultKind, ResultMode};
+    use ras_commander_fast_hdf::hdf::{ResultMode, xs1d::XsResultKind};
     use ras_commander_fast_hdf::schema::MeshResultMode;
     assert_eq!(XsResultKind::Steady, ResultMode::Steady);
     assert_eq!(MeshResultMode::Unsteady, ResultMode::Unsteady);
@@ -106,7 +106,7 @@ fn deprecated_mode_aliases_are_the_shared_type() {
 #[cfg(feature = "hdf")]
 mod budgets {
     use ras_commander_fast_hdf::hdf::structures::StructureFamilyKind;
-    use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, DEFAULT_MAX_BYTES};
+    use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, ReadOnlyHdfSession};
     use ras_commander_fast_hdf::{Capability, ErrorKind, UnsupportedCode};
     use std::path::PathBuf;
 
@@ -160,10 +160,11 @@ mod budgets {
     fn unit_attribute_budget_is_reported_not_retained() {
         let s = fixture("time", "units_full");
         let full = s.result_units(DEFAULT_MAX_BYTES).unwrap();
-        assert!(full
-            .variables
-            .iter()
-            .all(|v| !v.units.is_unavailable() || v.units.capability().reason().is_some()));
+        assert!(
+            full.variables
+                .iter()
+                .all(|v| !v.units.is_unavailable() || v.units.capability().reason().is_some())
+        );
         let tiny = s.result_units(1).unwrap();
         let over: Vec<_> = tiny
             .variables
@@ -178,7 +179,7 @@ mod budgets {
 #[cfg(feature = "hdf")]
 #[test]
 fn mesh_descriptor_and_structure_identity_share_one_shape() {
-    use ras_commander_fast_hdf::hdf::{Identity, ReadOnlyHdfSession, DEFAULT_MAX_BYTES};
+    use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, Identity, ReadOnlyHdfSession};
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let path = root.join("deferred/blocks.h5");
     let s = ReadOnlyHdfSession::open(&path).unwrap();
@@ -196,7 +197,7 @@ fn mesh_descriptor_and_structure_identity_share_one_shape() {
 fn dataset_units_never_applies_the_label_rule_below_structures() {
     use ras_commander_fast_hdf::hdf::structures::StructureFamilyKind as K;
     use ras_commander_fast_hdf::hdf::units::UnitsSource;
-    use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, DEFAULT_MAX_BYTES};
+    use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, ReadOnlyHdfSession};
     let p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/structures/good.h5");
     let s = ReadOnlyHdfSession::open(p).unwrap();
@@ -286,7 +287,7 @@ fn crs_and_units_share_one_units_system_reader() {
 #[cfg(feature = "hdf")]
 #[test]
 fn time_select_rejects_edited_axes_instead_of_panicking() {
-    use ras_commander_fast_hdf::hdf::{time::TimeAxis, ReadOnlyHdfSession, Slice};
+    use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, Slice, time::TimeAxis};
     let p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/time/month_names.h5");
     let s = ReadOnlyHdfSession::open(p).unwrap();
@@ -300,7 +301,7 @@ fn time_select_rejects_edited_axes_instead_of_panicking() {
 #[cfg(feature = "hdf")]
 mod xs_time_rows {
     use ras_commander_fast_hdf::hdf::xs1d::{ResultFamily, XsVariable};
-    use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, ResultMode, Slice, DEFAULT_MAX_BYTES};
+    use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, ReadOnlyHdfSession, ResultMode, Slice};
     use ras_commander_fast_hdf::{Capability, ErrorKind};
 
     fn open(name: &str) -> ReadOnlyHdfSession {
@@ -362,7 +363,7 @@ mod xs_time_rows {
 #[cfg(feature = "hdf")]
 #[test]
 fn plan_capabilities_reports_the_nine_families_by_name() {
-    use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, DEFAULT_MAX_BYTES};
+    use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, ReadOnlyHdfSession};
     let p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/xs_time/xs_time_ok.h5");
     let caps = ReadOnlyHdfSession::open(p)
@@ -391,16 +392,18 @@ fn plan_capabilities_reports_the_nine_families_by_name() {
 fn unavailable_reports_never_carry_raw_bytes() {
     let r = Reported::<u8>::unavailable("none").with_raw_bytes(vec![1, 2]);
     assert!(r.raw_bytes().is_none());
-    assert!(Reported::<u8>::corrupt("x")
-        .with_raw_bytes(vec![1])
-        .raw_bytes()
-        .is_some());
+    assert!(
+        Reported::<u8>::corrupt("x")
+            .with_raw_bytes(vec![1])
+            .raw_bytes()
+            .is_some()
+    );
 }
 
 #[cfg(feature = "hdf")]
 #[test]
 fn unsigned_cell_count_is_accepted_and_overflow_is_corrupt() {
-    use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, DEFAULT_MAX_BYTES};
+    use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, ReadOnlyHdfSession};
     let dir =
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mesh_unsigned");
     let ok = ReadOnlyHdfSession::open(dir.join("unsigned.h5")).unwrap();

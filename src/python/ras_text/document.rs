@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-use super::edit::{apply_batch, EditBatch, EditResult};
+use super::edit::{EditBatch, EditResult, apply_batch};
 use super::error::{Diagnostic, Severity, TextError};
 
 /// Line terminator observed on a line. `Eof` marks a final unterminated line.

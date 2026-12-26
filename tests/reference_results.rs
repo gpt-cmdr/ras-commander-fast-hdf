@@ -2,10 +2,10 @@
 //! Reference results joined to their geometry features (`reference_line_results`,
 //! `reference_point_results`) on the frozen reference-line and reference-point fixtures:
 //! proven links join, unproven links refuse the whole join with their status.
-use ras_commander_fast_hdf::hdf::families::{ReadFamily, READ_FAMILIES};
+use ras_commander_fast_hdf::hdf::families::{READ_FAMILIES, ReadFamily};
 use ras_commander_fast_hdf::hdf::reference_results::ReferenceResultDataset;
 use ras_commander_fast_hdf::hdf::stored::StoredValues;
-use ras_commander_fast_hdf::hdf::{NumericValues, ReadOnlyHdfSession, Slice, DEFAULT_MAX_BYTES};
+use ras_commander_fast_hdf::hdf::{DEFAULT_MAX_BYTES, NumericValues, ReadOnlyHdfSession, Slice};
 use ras_commander_fast_hdf::{Capability, UnsupportedCode};
 use std::path::PathBuf;
 

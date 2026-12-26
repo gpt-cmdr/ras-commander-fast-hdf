@@ -1,5 +1,5 @@
 #![cfg(feature = "hdf")]
-use ras_commander_fast_hdf::{hdf::ReadOnlyHdfSession, Capability};
+use ras_commander_fast_hdf::{Capability, hdf::ReadOnlyHdfSession};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 #[test]
@@ -91,9 +91,10 @@ fn catalogue_and_bc_links_match_frozen_h5py() {
                 a["unmatched_series"]
             );
             for m in &links.matched {
-                assert!(m
-                    .series_path
-                    .ends_with(&format!("/Boundary Conditions/{}", m.name)));
+                assert!(
+                    m.series_path
+                        .ends_with(&format!("/Boundary Conditions/{}", m.name))
+                );
                 assert_eq!(
                     m.geometry.table,
                     "Geometry/Boundary Condition Lines/Attributes"

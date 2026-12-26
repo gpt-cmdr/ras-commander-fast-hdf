@@ -1,6 +1,6 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::hdf::{
-    mesh_results::MeshResultVariable, NumericValues, ReadOnlyHdfSession, Slice,
+    NumericValues, ReadOnlyHdfSession, Slice, mesh_results::MeshResultVariable,
 };
 use ras_commander_fast_hdf::{ErrorKind, UnsupportedCode};
 use serde_json::Value;

@@ -61,7 +61,7 @@ fn real_hdf_0() {
     );
     for threads in [1, 4] {
         let s = ReadOnlyHdfSession::with_options(&p, threads, true).unwrap();
-        let path="Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Perimeter 1/Water Surface";
+        let path = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Perimeter 1/Water Surface";
         let cap = s.numeric_capability(path).unwrap();
         assert_eq!(cap.shape, vec![73, 1882841]);
         let a = s
@@ -118,7 +118,7 @@ fn real_hdf_1() {
     );
     for threads in [1, 4] {
         let s = ReadOnlyHdfSession::with_options(&p, threads, true).unwrap();
-        let path="Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/BaldEagleCr/Water Surface";
+        let path = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/BaldEagleCr/Water Surface";
         let cap = s.numeric_capability(path).unwrap();
         assert_eq!(cap.shape, vec![865, 89879]);
         let a = s
@@ -175,7 +175,7 @@ fn real_hdf_2() {
     );
     for threads in [1, 4] {
         let s = ReadOnlyHdfSession::with_options(&p, threads, true).unwrap();
-        let path="Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/BaldEagleCr/Water Surface";
+        let path = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/BaldEagleCr/Water Surface";
         let cap = s.numeric_capability(path).unwrap();
         assert_eq!(cap.shape, vec![865, 3947]);
         let a = s
@@ -216,7 +216,7 @@ fn real_hdf_2() {
             hex(&out),
             "52577e8698225dbb01278a528add988c1ad9df0bcc94b18e17ea42332d0747a2"
         );
-        let path="Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Upper 2D Area/Water Surface";
+        let path = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Upper 2D Area/Water Surface";
         let cap = s.numeric_capability(path).unwrap();
         assert_eq!(cap.shape, vec![865, 1251]);
         let a = s
@@ -390,9 +390,11 @@ fn raw_metadata_retains_payload_and_capability_encoding() {
     let s = ReadOnlyHdfSession::open(&p).unwrap();
     let attrs = s.dataset_attributes("header/continued_u4").unwrap();
     assert_eq!(attrs.len(), 60);
-    assert!(attrs
-        .iter()
-        .all(|a| a.shape == vec![8] && a.raw_bytes.len() == 64 && a.strings.is_none()));
+    assert!(
+        attrs
+            .iter()
+            .all(|a| a.shape == vec![8] && a.raw_bytes.len() == 64 && a.strings.is_none())
+    );
     let c = s
         .numeric_capability("encoding/i32_precision24_offset4")
         .unwrap();

@@ -5,15 +5,15 @@
 //! zero, infinities, subnormals and sentinels included); every other layout is refused.
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
+    Capability, ErrorKind, UnsupportedCode,
     hdf::{
+        NumericValues, ReadOnlyHdfSession, Slice,
         corner_elevations::{
-            CornerCountSource, CornerElevationLayout, CACHE_DATASET, CACHE_ROOT, GEOMETRY_ROOT,
+            CACHE_DATASET, CACHE_ROOT, CornerCountSource, CornerElevationLayout, GEOMETRY_ROOT,
         },
         families::ReadFamily,
         stored::StoredValues,
-        NumericValues, ReadOnlyHdfSession, Slice,
     },
-    Capability, ErrorKind, UnsupportedCode,
 };
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
@@ -161,19 +161,21 @@ fn typed_reader_preserves_every_bit_and_reports_provenance() {
     assert_eq!(c.dataset.id.source, dir().join("geometry.h5"));
     assert!(c.dataset.attributes.iter().any(|a| a.name == "Can Plot"));
     // A caller count that agrees is accepted; one that disagrees is a corrupt pairing.
-    assert!(s
-        .mesh_corner_elevations("Mesh A", GEOMETRY, Some(8), MAX)
-        .unwrap()
-        .is_supported());
+    assert!(
+        s.mesh_corner_elevations("Mesh A", GEOMETRY, Some(8), MAX)
+            .unwrap()
+            .is_supported()
+    );
     let r = s
         .mesh_corner_elevations("Mesh A", GEOMETRY, Some(9), MAX)
         .unwrap();
     assert_eq!(status(r.capability()), ("corrupt", None));
-    assert!(r
-        .capability()
-        .reason()
-        .unwrap()
-        .contains("not the expected 9"));
+    assert!(
+        r.capability()
+            .reason()
+            .unwrap()
+            .contains("not the expected 9")
+    );
     // Contiguous storage reads identically.
     let c = s
         .mesh_corner_elevations("Mesh C", GEOMETRY, None, MAX)
@@ -266,11 +268,12 @@ fn a_cache_is_qualified_only_with_the_plan_corner_count() {
         .mesh_corner_elevations("Mesh A", CACHE, Some(9), MAX)
         .unwrap();
     assert_eq!(status(r.capability()), ("corrupt", None));
-    assert!(r
-        .capability()
-        .reason()
-        .unwrap()
-        .contains("stores 8 corner elevations for 9 corners"));
+    assert!(
+        r.capability()
+            .reason()
+            .unwrap()
+            .contains("stores 8 corner elevations for 9 corners")
+    );
     let c = s
         .mesh_corner_elevations("Mesh A", CACHE, Some(8), MAX)
         .unwrap()
@@ -338,10 +341,11 @@ fn refused_layouts_name_their_defect() {
         let reason = r.capability().reason().unwrap();
         assert!(reason.contains(text), "{mesh}: {reason}");
     }
-    assert!(s
-        .mesh_corner_elevations("Valid", GEOMETRY, None, MAX)
-        .unwrap()
-        .is_supported());
+    assert!(
+        s.mesh_corner_elevations("Valid", GEOMETRY, None, MAX)
+            .unwrap()
+            .is_supported()
+    );
 }
 
 /// Real-file check against an h5py oracle written by `tests/corner_elevation_oracle.py`:

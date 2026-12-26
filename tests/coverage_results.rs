@@ -3,9 +3,9 @@
 //! Property-style tables compare the streaming Accumulator and ReadOnlyHdfSession::reduce_temporal
 //! against a deliberately simple per-element reference reduction written in this file.
 #![cfg(all(feature = "hdf", feature = "results"))]
-use ras_commander_fast_hdf::hdf::{NumericValues, ReadOnlyHdfSession};
-use ras_commander_fast_hdf::results::{block_rows, Accumulator, Reduction, ReductionRequest};
 use ras_commander_fast_hdf::ErrorKind;
+use ras_commander_fast_hdf::hdf::{NumericValues, ReadOnlyHdfSession};
+use ras_commander_fast_hdf::results::{Accumulator, Reduction, ReductionRequest, block_rows};
 use std::path::PathBuf;
 
 const FILES: [&str; 2] = ["coverage_numeric_v1.h5", "coverage_numeric_v2.h5"];
@@ -56,12 +56,12 @@ fn reference(
                 maximum[j] = v;
                 peak[j] = r as i64;
             }
-            if let Some(t) = threshold {
-                if v >= t {
-                    exceed[j] += 1;
-                    if first[j] < 0 {
-                        first[j] = r as i64;
-                    }
+            if let Some(t) = threshold
+                && v >= t
+            {
+                exceed[j] += 1;
+                if first[j] < 0 {
+                    first[j] = r as i64;
                 }
             }
         }
@@ -185,7 +185,9 @@ fn accumulator_matches_reference_on_random_tables() {
                             &cuts,
                             parallel,
                         );
-                        let ctx = format!("n{n} rows{rows} off{with_offset} thr{threshold:?} cuts{cuts:?} par{parallel}");
+                        let ctx = format!(
+                            "n{n} rows{rows} off{with_offset} thr{threshold:?} cuts{cuts:?} par{parallel}"
+                        );
                         assert_same(&got, &want, &ctx);
                         cases += 1;
                     }
@@ -447,7 +449,9 @@ fn reduce_temporal_matches_reference_across_budgets_threads_and_options() {
                                         .with_parallel(parallel),
                                 )
                                 .unwrap();
-                            let ctx = format!("{file} {path} t{threads} p{parallel} budget{budget} off{use_offset} thr{threshold:?}");
+                            let ctx = format!(
+                                "{file} {path} t{threads} p{parallel} budget{budget} off{use_offset} thr{threshold:?}"
+                            );
                             assert_same(&got.values, &want, &ctx);
                             assert_eq!(got.stored_item_bytes, item, "{ctx}");
                             assert!(got.blocks >= 1 && got.block_rows >= 1, "{ctx}");

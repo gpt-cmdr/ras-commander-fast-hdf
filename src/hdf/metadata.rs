@@ -1,7 +1,7 @@
 //! Bounded metadata decoding with raw per-attribute and member encoding proof.
 use super::metadata_proof as proof;
-use super::{encoding::map_error, DecodeBudget, ReadOnlyHdfSession};
 use super::{AttributeType, Dataspace, StringCharset, StringPadding};
+use super::{DecodeBudget, ReadOnlyHdfSession, encoding::map_error};
 use crate::{Capability, UnsupportedCode};
 use crate::{Error, ErrorKind, Result};
 #[derive(Debug, Clone, PartialEq)]
@@ -225,7 +225,7 @@ impl ReadOnlyHdfSession {
                     return Ok(crate::Reported::unsupported(
                         UnsupportedCode::ResourceLimit,
                         "dataset attribute byte budget exceeded",
-                    ))
+                    ));
                 }
             };
         }
@@ -360,7 +360,7 @@ impl ReadOnlyHdfSession {
                 return Err(Error::unsupported(
                     UnsupportedCode::Schema,
                     "dataset is not proven compound",
-                ))
+                ));
             }
         };
         let bytes = ds.raw_byte_len().map_err(map_error)?;

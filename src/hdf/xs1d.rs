@@ -1,8 +1,8 @@
 //! Read-only cross-section identities and row-major 1D result selections.
 use super::metadata_proof as proof;
 use super::{
-    encoding::map_error, metadata::MetadataValue, NumericArray, NumericKind, ReadOnlyHdfSession,
-    ResultMode, Slice,
+    NumericArray, NumericKind, ReadOnlyHdfSession, ResultMode, Slice, encoding::map_error,
+    metadata::MetadataValue,
 };
 use crate::capability::{absent_ok, error_to_capability, errors_to_capability};
 use crate::{Capability, UnsupportedCode};
@@ -408,13 +408,13 @@ impl ReadOnlyHdfSession {
                     MetadataValue::Strings(_) => {
                         return Err(corrupt(format!(
                             "results-side identity field {key} length disagrees with the table"
-                        )))
+                        )));
                     }
                     _ => {
                         return Err(unsupported(
                             UnsupportedCode::Encoding,
                             format!("results-side identity field {key} unproven"),
-                        ))
+                        ));
                     }
                 }
             }
@@ -526,19 +526,19 @@ impl ReadOnlyHdfSession {
                     return Err(corrupt(format!(
                         "geometry-fallback identity field {} length disagrees with the table",
                         c.name
-                    )))
+                    )));
                 }
                 MetadataValue::Unsupported { code, reason } => {
                     return Err(unsupported(
                         *code,
                         format!("geometry-fallback identity field {}: {reason}", c.name),
-                    ))
+                    ));
                 }
                 MetadataValue::Corrupt { reason } => {
                     return Err(corrupt(format!(
                         "geometry-fallback identity field {}: {reason}",
                         c.name
-                    )))
+                    )));
                 }
                 _ => {
                     return Err(unsupported(
@@ -547,7 +547,7 @@ impl ReadOnlyHdfSession {
                             "geometry-fallback identity field {} is not proven fixed text",
                             c.name
                         ),
-                    ))
+                    ));
                 }
             }
         }
@@ -581,10 +581,10 @@ impl ReadOnlyHdfSession {
                 "XS results must have (time/profile, cross-section) shape",
             ));
         }
-        if let Some(profiles) = profiles {
-            if cap.shape[0] != profiles.len() as u64 {
-                return Err(corrupt("steady profile/result row count mismatch"));
-            }
+        if let Some(profiles) = profiles
+            && cap.shape[0] != profiles.len() as u64
+        {
+            return Err(corrupt("steady profile/result row count mismatch"));
         }
         if cap.shape[0] == 0 || cap.shape[1] == 0 {
             return Err(unsupported(UnsupportedCode::Schema, "empty XS result axes"));
@@ -594,14 +594,14 @@ impl ReadOnlyHdfSession {
             // the dataset shape, as structure reads do, without parsing time text). Reads and
             // capability reports share this check.
             let time_path = format!("{UNSTEADY}/Time");
-            if let Some(time) = absent_ok(self.file.dataset(&time_path).map_err(map_error))? {
-                if time.shape() != [cap.shape[0]] {
-                    return Err(corrupt(format!(
-                        "{path}: {} rows but the unsteady Time axis has {:?}",
-                        cap.shape[0],
-                        time.shape()
-                    )));
-                }
+            if let Some(time) = absent_ok(self.file.dataset(&time_path).map_err(map_error))?
+                && time.shape() != [cap.shape[0]]
+            {
+                return Err(corrupt(format!(
+                    "{path}: {} rows but the unsteady Time axis has {:?}",
+                    cap.shape[0],
+                    time.shape()
+                )));
             }
         }
         Ok(path)

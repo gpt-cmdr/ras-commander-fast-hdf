@@ -1,7 +1,7 @@
 //! Exact parent/child mesh comparison in deterministic field and stored-row order.
 use super::{
-    mesh_geometry::{budget, invalid, selected, MeshGeometryField},
     Identity, NumericValues, ReadOnlyHdfSession, Slice,
+    mesh_geometry::{MeshGeometryField, budget, invalid, selected},
 };
 use crate::{Error, ErrorKind, Result, UnsupportedCode};
 
@@ -100,16 +100,16 @@ impl ReadOnlyHdfSession {
                 match &d.capability {
                     crate::Capability::Supported => {}
                     crate::Capability::Unsupported { code, reason } => {
-                        return Err(Error::unsupported(*code, reason))
+                        return Err(Error::unsupported(*code, reason));
                     }
                     crate::Capability::Unavailable { reason } => {
-                        return Err(Error::new(ErrorKind::NotFound, reason))
+                        return Err(Error::new(ErrorKind::NotFound, reason));
                     }
                     _ => {
                         return Err(Error::new(
                             ErrorKind::Corrupt,
                             d.capability.reason().unwrap_or("invalid mesh"),
-                        ))
+                        ));
                     }
                 }
             }

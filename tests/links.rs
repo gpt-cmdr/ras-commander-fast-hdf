@@ -2,7 +2,7 @@
 //! Review P3-6: soft links to datasets are followed in old-style (symbol-table) and new-style
 //! groups, including the root group. Dangling soft links and (never followed) external links
 //! read as absent; a link to a group is a group path. Fixture: `generate_links_fixture.py`.
-use ras_commander_fast_hdf::{hdf::ReadOnlyHdfSession, ErrorKind};
+use ras_commander_fast_hdf::{ErrorKind, hdf::ReadOnlyHdfSession};
 #[test]
 fn soft_linked_datasets_resolve_in_old_and_new_style_groups() {
     for lib in ["earliest", "latest"] {

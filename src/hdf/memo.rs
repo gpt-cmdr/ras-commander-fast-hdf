@@ -114,17 +114,21 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures/hdf_numeric/numeric_types_v1.h5");
         let s = ReadOnlyHdfSession::open(path).unwrap();
-        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _ = s.numeric_dataset_with("int/u64_bounds", || panic!("injected open panic"));
-        }))
-        .is_err());
+        assert!(
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _ = s.numeric_dataset_with("int/u64_bounds", || panic!("injected open panic"));
+            }))
+            .is_err()
+        );
         assert!(!s.memo.numeric.is_poisoned());
         assert!(s.read_numeric("int/u64_bounds", None).is_ok());
-        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _guard = s.memo.numeric.lock().unwrap();
-            panic!("injected registry poison");
-        }))
-        .is_err());
+        assert!(
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _guard = s.memo.numeric.lock().unwrap();
+                panic!("injected registry poison");
+            }))
+            .is_err()
+        );
         assert!(s.memo.numeric.is_poisoned());
         assert!(s.read_numeric("int/u64_bounds", None).is_ok());
         assert!(s.numeric_dataset("float/f8_special").is_ok());

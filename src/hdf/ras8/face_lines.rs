@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    hdf::{metadata_proof, reader::Dataset, NumericValues},
+    hdf::{NumericValues, metadata_proof, reader::Dataset},
     mesh::PackedLines,
 };
 

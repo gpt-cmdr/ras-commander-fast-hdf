@@ -3,15 +3,14 @@
 //! AustinOyster.p03 plan, 2D area "Perimeter 1" (`generate_legacy_location_excerpts.py`).
 //! Source: FEMA estimated Base Flood Elevation (eBFE) program.
 use ras_commander_fast_hdf::{
-    hdf::{
-        mesh_results::{DomainRule, ElementDomain, MeshResultVariable},
-        ReadOnlyHdfSession, Slice,
-    },
     Capability, ErrorKind, UnsupportedCode,
+    hdf::{
+        ReadOnlyHdfSession, Slice,
+        mesh_results::{DomainRule, ElementDomain, MeshResultVariable},
+    },
 };
 const AREA: &str = "Perimeter 1";
-const ROOT: &str =
-    "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Perimeter 1";
+const ROOT: &str = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Perimeter 1";
 fn fixture(name: &str) -> ReadOnlyHdfSession {
     ReadOnlyHdfSession::open(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -63,9 +62,10 @@ fn legacy_exact_names_qualify_their_domain_and_read_the_stored_values() {
         // Identical to the literal generic read: the rule qualifies, it never transforms.
         let literal = s.read_numeric(&format!("{ROOT}/{name}"), None).unwrap();
         assert_eq!(r.values, literal, "{name}");
-        assert!(s
-            .reduce_mesh_series(AREA, name, Slice::new(0, 2, 1), None, 1 << 20, 1 << 20)
-            .is_ok());
+        assert!(
+            s.reduce_mesh_series(AREA, name, Slice::new(0, 2, 1), None, 1 << 20, 1 << 20)
+                .is_ok()
+        );
     }
 }
 
@@ -194,9 +194,10 @@ fn stored_location_cell_series_share_the_physical_cell_count_bound() {
         Capability::corrupt("physical Cell Count exceeds stored cell geometry rows")
     );
     assert_eq!(read_err(&s, "Stored Cells").0, ErrorKind::Corrupt);
-    assert!(s
-        .read_numeric(&format!("{ROOT}/Stored Cells"), None)
-        .is_ok());
+    assert!(
+        s.read_numeric(&format!("{ROOT}/Stored Cells"), None)
+            .is_ok()
+    );
     // Within the stored rows (Cell Count 2 <= 3) the stored-Location series qualifies.
     let ok = fixture("physical_count_ok.h5");
     let stored = variable(&ok, "Stored Cells");

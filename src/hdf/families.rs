@@ -1,13 +1,13 @@
 //! Qualified remaining stored read families. No inferred or reconstructed hydraulic values.
 use super::{
+    Identity, ReadOnlyHdfSession, Slice,
     encoding::map_error,
     metadata::{MetadataValue, TypedAttribute},
     stored::{self, StoredDataset, StoredValues},
-    Identity, ReadOnlyHdfSession, Slice,
 };
 use crate::{
-    capability::{absent_ok, error_to_capability},
     Capability, Error, ErrorKind, Result, UnsupportedCode,
+    capability::{absent_ok, error_to_capability},
 };
 
 const OUTPUT: &str = "Results/Unsteady/Output/Output Blocks";
@@ -422,7 +422,7 @@ impl ReadOnlyHdfSession {
                 return Err(Error::unsupported(
                     UnsupportedCode::Schema,
                     "unqualified layout: this family has no qualified reader yet",
-                ))
+                ));
             }
         };
         if !belongs
@@ -550,7 +550,7 @@ impl ReadOnlyHdfSession {
                 return Err(Error::unsupported(
                     UnsupportedCode::Encoding,
                     "block Time requires stored float days",
-                ))
+                ));
             }
         };
         if !non_decreasing {
@@ -910,12 +910,12 @@ impl ReadOnlyHdfSession {
             }
             d.role = "summary_rows".into();
             for a in &d.stored.attributes {
-                if a.name == "Rows Variables" {
-                    if let MetadataValue::Strings(v) = &a.value {
-                        if d.stored.shape[0] > 1 && v.get(1).is_some_and(|s| s == "Time") {
-                            d.time_of_extreme_row = Some(1);
-                        }
-                    }
+                if a.name == "Rows Variables"
+                    && let MetadataValue::Strings(v) = &a.value
+                    && d.stored.shape[0] > 1
+                    && v.get(1).is_some_and(|s| s == "Time")
+                {
+                    d.time_of_extreme_row = Some(1);
                 }
             }
         } else {

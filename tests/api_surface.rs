@@ -1,6 +1,6 @@
 #![cfg(all(feature = "hdf", feature = "mesh", feature = "results"))]
 //! The machine-readable entry-point list must match the public session surface in the source.
-use ras_commander_fast_hdf::{capabilities, API_VERSION};
+use ras_commander_fast_hdf::{API_VERSION, capabilities};
 use std::collections::BTreeSet;
 
 fn is_name_char(c: char) -> bool {

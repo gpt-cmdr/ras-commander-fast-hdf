@@ -1,6 +1,6 @@
 //! Bounded mesh descriptors, explicit name diagnostics and output-block discovery.
 use crate::capability::error_to_capability;
-use crate::hdf::{metadata::MetadataValue, GroupMembers, ReadOnlyHdfSession, ResultMode};
+use crate::hdf::{GroupMembers, ReadOnlyHdfSession, ResultMode, metadata::MetadataValue};
 use crate::{Capability, Error, ErrorKind, Result, UnsupportedCode};
 use std::collections::{BTreeSet, HashMap, HashSet};
 const GEOMETRY: &str = "Geometry/2D Flow Areas";
@@ -366,7 +366,7 @@ impl ReadOnlyHdfSession {
                     )
                 } else {
                     Capability::unavailable(format!("mesh result path absent: {path}"))
-                }))
+                }));
             }
             Err(e) => return availability_failure(e),
         };
@@ -551,10 +551,12 @@ mod tests {
         }
         let budget =
             Error::new(ErrorKind::InvalidRequest, "b").with_code(UnsupportedCode::ResourceLimit);
-        assert!(!availability_failure(budget)
-            .unwrap()
-            .capability
-            .is_supported());
+        assert!(
+            !availability_failure(budget)
+                .unwrap()
+                .capability
+                .is_supported()
+        );
         assert!(matches!(
             availability_failure(Error::new(ErrorKind::Corrupt, "c"))
                 .unwrap()

@@ -2,9 +2,9 @@
 //! Synthetic capability fixtures for Reference Lines/Points, Boundary Conditions and
 //! Calibration Regions (generator tests/fixtures/reference/make_fixtures.py). No real fixture
 //! qualifies these minimal x-only layouts. The real 7.0.1 point reader refuses x as Schema.
-use ras_commander_fast_hdf::hdf::xs1d::ResultFamily as F;
-use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
 use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
+use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
+use ras_commander_fast_hdf::hdf::xs1d::ResultFamily as F;
 use ras_commander_fast_hdf::{Capability, UnsupportedCode};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
@@ -57,11 +57,12 @@ fn unqualified_reference_layouts_report_capabilities_with_isolation() {
                 "{name} {key}"
             );
             if label(&f.status) == "Unsupported:IdentityLayout" {
-                assert!(f
-                    .status
-                    .reason()
-                    .unwrap()
-                    .contains("no qualified real layout"));
+                assert!(
+                    f.status
+                        .reason()
+                        .unwrap()
+                        .contains("no qualified real layout")
+                );
             }
         }
         n += 1;

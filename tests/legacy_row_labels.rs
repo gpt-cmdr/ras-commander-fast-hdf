@@ -159,11 +159,7 @@ fn real_5_0_summaries_are_literal_and_physically_cell_aligned() {
         for &c in &drawn {
             let (w, z) = (max[c as usize], min_elev[c as usize]);
             assert!(w >= z, "{file} cell {c}: {w} < {z}");
-            if w == z {
-                dry += 1
-            } else {
-                wet += 1
-            }
+            if w == z { dry += 1 } else { wet += 1 }
         }
         assert!(dry > 1000 && wet > 1000, "{file}: {dry} dry, {wet} wet");
     }

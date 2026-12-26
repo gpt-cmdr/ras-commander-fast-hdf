@@ -34,7 +34,19 @@ fn sparse_cache_counter_probe() {
                 expected = Some(bits);
             }
             let z = s.file.chunk_cache_stats();
-            println!("CACHE {} run={} hits={} misses={} inserts={} evictions={} retained={} entries={} bounding_bytes={} output_bytes={}",area,run,z.hits-a.hits,z.misses-a.misses,z.inserts-a.inserts,z.evictions-a.evictions,z.current_bytes,z.entries,rows*n*4,rows*500*4);
+            println!(
+                "CACHE {} run={} hits={} misses={} inserts={} evictions={} retained={} entries={} bounding_bytes={} output_bytes={}",
+                area,
+                run,
+                z.hits - a.hits,
+                z.misses - a.misses,
+                z.inserts - a.inserts,
+                z.evictions - a.evictions,
+                z.current_bytes,
+                z.entries,
+                rows * n * 4,
+                rows * 500 * 4
+            );
         }
     }
 }
@@ -170,21 +182,26 @@ fn gathered_chunks_match_serial_with_strides_duplicates_and_edges() {
             .collect::<Vec<_>>();
         assert_eq!(got, expected);
     }
-    assert!(bits(
-        s.gather_numeric("data", NumericKind::F64, Slice::new(0, 400, 1), &[])
-            .unwrap()
-            .unwrap()
-    )
-    .is_empty());
-    assert!(s
-        .gather_numeric("data", NumericKind::F64, Slice::new(0, 401, 1), &columns)
-        .is_err());
-    assert!(s
-        .gather_numeric("data", NumericKind::F64, Slice::new(0, 400, 0), &columns)
-        .is_err());
-    assert!(s
-        .gather_numeric("data", NumericKind::F64, Slice::new(0, 400, 1), &[500])
-        .is_err());
+    assert!(
+        bits(
+            s.gather_numeric("data", NumericKind::F64, Slice::new(0, 400, 1), &[])
+                .unwrap()
+                .unwrap()
+        )
+        .is_empty()
+    );
+    assert!(
+        s.gather_numeric("data", NumericKind::F64, Slice::new(0, 401, 1), &columns)
+            .is_err()
+    );
+    assert!(
+        s.gather_numeric("data", NumericKind::F64, Slice::new(0, 400, 0), &columns)
+            .is_err()
+    );
+    assert!(
+        s.gather_numeric("data", NumericKind::F64, Slice::new(0, 400, 1), &[500])
+            .is_err()
+    );
 }
 #[test]
 fn bulk_bypass_preserves_small_cache_contents_and_exact_bits() {
@@ -212,8 +229,8 @@ fn bulk_bypass_preserves_small_cache_contents_and_exact_bits() {
 #[test]
 fn requested_bc_ignores_corrupt_sibling_but_inventory_and_all_batch_refuse() {
     let s = ReadOnlyHdfSession::open(fixture("bc_sibling.h5")).unwrap();
-    assert!(s
-        .read_mesh_boundary_series(
+    assert!(
+        s.read_mesh_boundary_series(
             "Area",
             "good",
             Slice::new(0, 2, 1),
@@ -221,7 +238,8 @@ fn requested_bc_ignores_corrupt_sibling_but_inventory_and_all_batch_refuse() {
             DEFAULT_MAX_BYTES,
             DEFAULT_MAX_BYTES
         )
-        .is_ok());
+        .is_ok()
+    );
     assert_eq!(
         s.mesh_boundary_inventory("Area", DEFAULT_MAX_BYTES)
             .unwrap_err()
@@ -251,7 +269,9 @@ fn perf3_small_read_attribution() {
         ReadOnlyHdfSession::with_options(Path::new(&root).join("AustinOyster.p01.hdf"), 8, true)
             .unwrap();
     let area = String::from("Perimeter 1");
-    let path=format!("Results/Unsteady/Output/Output Blocks/Base Output/Summary Output/2D Flow Areas/{area}/Maximum Water Surface");
+    let path = format!(
+        "Results/Unsteady/Output/Output Blocks/Base Output/Summary Output/2D Flow Areas/{area}/Maximum Water Surface"
+    );
     s.read_numeric(&path, None).unwrap();
     let ds = s.file.dataset(&path).unwrap();
     for stage in [

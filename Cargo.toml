@@ -1,7 +1,7 @@
 [package]
 name = "ras-commander-fast-hdf"
 version = "0.5.2"
-edition = "2021"
+edition = "2024"
 rust-version = "1.88"
 # The exports-geoparquet and exports-geopackage dependencies need Rust 1.95.
 authors = ["CLB Engineering Corporation"]
@@ -215,3 +215,16 @@ codegen-units = 1
 # the Python bridge's panic guard) instead of wrapping into a short read or a
 # huge allocation.
 overflow-checks = true
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_unsafe_on_extern = "deny"
+redundant_lifetimes = "warn"
+unexpected_cfgs = "warn"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+manual_div_ceil = "warn"
+# Guard against accidental FMA / mul_add introduction in parity crates:
+imprecise_flops = "allow"
+suboptimal_flops = "allow"

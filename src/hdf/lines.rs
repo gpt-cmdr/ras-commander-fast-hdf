@@ -1,8 +1,8 @@
 //! Qualified packed line/polygon families. Offsets and coordinates remain source values.
 use super::{
-    mesh_geometry::{corrupt, exact_compound, selected, ExactCompound},
-    metadata::MetadataValue,
     Identity, NumericArray, NumericValues, ReadOnlyHdfSession,
+    mesh_geometry::{ExactCompound, corrupt, exact_compound, selected},
+    metadata::MetadataValue,
 };
 use crate::{Capability, Error, ErrorKind, Reported, Result, UnsupportedCode};
 
@@ -140,7 +140,7 @@ impl ReadOnlyHdfSession {
                 return Err(Error::unsupported(
                     UnsupportedCode::Encoding,
                     "geometry names require proven fixed text",
-                ))
+                ));
             }
         };
         if attributes.table.shape != [names.len() as u64] {

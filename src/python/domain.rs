@@ -415,7 +415,7 @@ fn read_cross_section_result<'py>(
             _ => {
                 return Err(PyValueError::new_err(
                     "variable must be Water Surface or Flow",
-                ))
+                ));
             }
         };
         let threads = crate::python::reader::threads(threads)?;

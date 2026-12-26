@@ -1,14 +1,14 @@
 #![cfg(feature = "hdf")]
 //! Synthetic time-axis/units fixtures (generator: tests/fixtures/time/make_fixtures.py) with
 //! SHA256 manifest, parser unit tests, and an env-gated real-file oracle comparison.
+use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
 use ras_commander_fast_hdf::hdf::time::{
-    parse_hec_ms_stamp, parse_hec_stamp, CivilTimestamp, MillisecondSource, TimeEpoch,
-    UNSTEADY_TIME_GROUP,
+    CivilTimestamp, MillisecondSource, TimeEpoch, UNSTEADY_TIME_GROUP, parse_hec_ms_stamp,
+    parse_hec_stamp,
 };
 use ras_commander_fast_hdf::hdf::units::{
-    UnitSystemKind, UnitsEvidence, UnitsFamily, UnitsSource, MESH2D_UNIT_VARIABLES,
+    MESH2D_UNIT_VARIABLES, UnitSystemKind, UnitsEvidence, UnitsFamily, UnitsSource,
 };
-use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
 use ras_commander_fast_hdf::hdf::{ReadOnlyHdfSession, Slice};
 use ras_commander_fast_hdf::{Capability, ErrorKind};
 use sha2::{Digest, Sha256};

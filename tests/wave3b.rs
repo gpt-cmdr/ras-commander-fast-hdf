@@ -1,11 +1,11 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{
-        families::{ReadFamily, READ_FAMILIES},
-        stored::StoredValues,
-        NumericValues, ReadOnlyHdfSession, Slice,
-    },
     Capability, UnsupportedCode,
+    hdf::{
+        NumericValues, ReadOnlyHdfSession, Slice,
+        families::{READ_FAMILIES, ReadFamily},
+        stored::StoredValues,
+    },
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -59,10 +59,11 @@ fn check_attrs(actual: &[ras_commander_fast_hdf::hdf::metadata::TypedAttribute],
         let v = match &a.value {
             MetadataValue::Signed(v) => serde_json::json!(v),
             MetadataValue::Unsigned(v) => serde_json::json!(v),
-            MetadataValue::Float(v) => serde_json::json!(v
-                .iter()
-                .map(|v| format!("{:016x}", v.to_bits()))
-                .collect::<Vec<_>>()),
+            MetadataValue::Float(v) => serde_json::json!(
+                v.iter()
+                    .map(|v| format!("{:016x}", v.to_bits()))
+                    .collect::<Vec<_>>()
+            ),
             MetadataValue::Strings(v) => serde_json::json!(v),
             _ => panic!("expected qualified attribute {}: {:?}", a.name, a.value),
         };
@@ -254,20 +255,19 @@ fn all_environmental_reads_match_h5py() {
                     };
                     assert_eq!(id, e["pixel_id"]);
                     assert_eq!(
-                        serde_json::json!(a
-                            .variable_rows
-                            .iter()
-                            .map(|r| r.row)
-                            .collect::<Vec<_>>()),
+                        serde_json::json!(
+                            a.variable_rows.iter().map(|r| r.row).collect::<Vec<_>>()
+                        ),
                         e["rows"]
                     );
                 }
                 assert_eq!(
-                    serde_json::json!(a
-                        .unmatched_variables
-                        .iter()
-                        .map(|r| r.row)
-                        .collect::<Vec<_>>()),
+                    serde_json::json!(
+                        a.unmatched_variables
+                            .iter()
+                            .map(|r| r.row)
+                            .collect::<Vec<_>>()
+                    ),
                     e["unmatched"]
                 );
             }

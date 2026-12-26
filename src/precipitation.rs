@@ -113,7 +113,7 @@ fn decoded(a: &TypedAttribute) -> Result<String> {
                     "precipitation attribute {:?}: unsupported shape or type",
                     a.name
                 ),
-            ))
+            ));
         }
     };
     Ok(text.trim().to_string())
@@ -167,13 +167,13 @@ impl PrecipitationGrid {
                 return Err(Error::new(
                     ErrorKind::NotFound,
                     format!("Processed precipitation values not found: {PROCESSED_VALUES}"),
-                ))
+                ));
             }
             Source::Imported if !imported => {
                 return Err(Error::new(
                     ErrorKind::NotFound,
                     format!("Imported precipitation raster values not found: {IMPORTED_VALUES}"),
-                ))
+                ));
             }
             Source::Processed => (PROCESSED_VALUES, "processed"),
             Source::Imported => (IMPORTED_VALUES, "imported"),
@@ -183,7 +183,7 @@ impl PrecipitationGrid {
                 return Err(Error::new(
                     ErrorKind::NotFound,
                     "No gridded precipitation values found",
-                ))
+                ));
             }
         };
         // Group attributes, then the dataset's (the dataset wins).
@@ -498,10 +498,10 @@ fn finish(values: &mut [f32], factor: f64, nodata: Option<f64>) {
         if factor != 1.0 {
             *x = (f64::from(*x) * factor) as f32;
         }
-        if let Some(nd) = nodata {
-            if x.is_nan() {
-                *x = nd as f32;
-            }
+        if let Some(nd) = nodata
+            && x.is_nan()
+        {
+            *x = nd as f32;
         }
     }
 }
@@ -528,7 +528,7 @@ fn read_timestamps(
                     return Err(Error::unsupported(
                         UnsupportedCode::Encoding,
                         "precipitation Times attribute is not text",
-                    ))
+                    ));
                 }
             },
         }
@@ -555,14 +555,14 @@ fn parse_times_text(text: &str) -> Vec<String> {
     let b = text.as_bytes();
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'\'' {
-            if let Some(end) = text[i + 1..].find('\'') {
-                let item = &text[i + 1..i + 1 + end];
-                if !item.is_empty() {
-                    quoted.push(item.to_string());
-                    i += end + 2;
-                    continue;
-                }
+        if b[i] == b'\''
+            && let Some(end) = text[i + 1..].find('\'')
+        {
+            let item = &text[i + 1..i + 1 + end];
+            if !item.is_empty() {
+                quoted.push(item.to_string());
+                i += end + 2;
+                continue;
             }
         }
         i += 1;

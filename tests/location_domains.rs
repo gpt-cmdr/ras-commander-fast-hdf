@@ -1,11 +1,11 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
+    ErrorKind, UnsupportedCode,
     hdf::{
+        NumericValues, ReadOnlyHdfSession, Slice,
         families::ReadFamily,
         mesh_results::{DomainRule, ElementDomain},
-        NumericValues, ReadOnlyHdfSession, Slice,
     },
-    ErrorKind, UnsupportedCode,
 };
 fn fixture(name: &str) -> ReadOnlyHdfSession {
     ReadOnlyHdfSession::open(
@@ -15,7 +15,7 @@ fn fixture(name: &str) -> ReadOnlyHdfSession {
     )
     .unwrap()
 }
-const PIPE:&str="Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Pipe Networks/N/Face Velocity";
+const PIPE: &str = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Pipe Networks/N/Face Velocity";
 #[test]
 fn pipe_location_wins_over_names_and_coincident_counts_and_ids_stay_exact() {
     let s = fixture("pipe_valid.h5");
@@ -43,9 +43,10 @@ fn pipe_location_wins_over_names_and_coincident_counts_and_ids_stay_exact() {
         .unwrap();
     assert_eq!(conduit.domain, "conduit");
     assert!(conduit.stored_location_ids.is_some());
-    assert!(s
-        .read_family_dataset(ReadFamily::PipeResults, PIPE, None, 1 << 20, 1 << 20)
-        .is_ok());
+    assert!(
+        s.read_family_dataset(ReadFamily::PipeResults, PIPE, None, 1 << 20, 1 << 20)
+            .is_ok()
+    );
 }
 #[test]
 fn pipe_missing_unknown_and_contradictory_location_never_guess_a_domain() {
@@ -97,8 +98,8 @@ fn mesh_location_selects_the_domain_even_when_all_counts_coincide() {
                 .domain,
             ElementDomain::Face
         );
-        assert!(s
-            .read_mesh_series(
+        assert!(
+            s.read_mesh_series(
                 "Perimeter 1",
                 "Face Velocity",
                 Slice::new(0, 2, 1),
@@ -106,7 +107,8 @@ fn mesh_location_selects_the_domain_even_when_all_counts_coincide() {
                 1 << 20,
                 1 << 20
             )
-            .is_ok());
+            .is_ok()
+        );
         let summary = s
             .read_mesh_summary(
                 "Perimeter 1",
@@ -177,8 +179,8 @@ fn mesh_location_refusals_are_per_entry_and_literal_reads_remain_available() {
             );
         }
         if name != "mesh_mismatch.h5" {
-            assert!(s
-                .read_mesh_series(
+            assert!(
+                s.read_mesh_series(
                     "Perimeter 1",
                     "Cell Level",
                     Slice::new(0, 2, 1),
@@ -186,7 +188,8 @@ fn mesh_location_refusals_are_per_entry_and_literal_reads_remain_available() {
                     1 << 20,
                     1 << 20
                 )
-                .is_ok());
+                .is_ok()
+            );
         }
         assert!(s.read_numeric("Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Perimeter 1/Face Velocity",None).is_ok());
     }

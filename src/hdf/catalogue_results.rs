@@ -1,9 +1,9 @@
 //! Catalogue integration delegates classification to the qualified mesh readers.
 use super::{
-    layers::{layer, LayerDescriptor},
+    Identity, ReadOnlyHdfSession,
+    layers::{LayerDescriptor, layer},
     lines::GeometryFamily,
     metadata::MetadataValue,
-    Identity, ReadOnlyHdfSession,
 };
 use crate::{Capability, Error, ErrorKind, Reported, Result, UnsupportedCode};
 use std::collections::BTreeSet;
@@ -148,7 +148,7 @@ impl ReadOnlyHdfSession {
                 if e.kind == ErrorKind::NotFound
                     || e.kind == ErrorKind::InvalidRequest && e.code.is_none() =>
             {
-                return Err(e)
+                return Err(e);
             }
             Err(e) => return Ok(reported_failure(failure(e)?)),
         };

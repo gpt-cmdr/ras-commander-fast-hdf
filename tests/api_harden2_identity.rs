@@ -1,8 +1,8 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
 use ras_commander_fast_hdf::hdf::{
-    xs1d::{FamilyStatus, ResultFamily, XsVariable},
     ReadOnlyHdfSession, ResultMode, Slice,
+    xs1d::{FamilyStatus, ResultFamily, XsVariable},
 };
 use sha2::{Digest, Sha256};
 #[test]
@@ -44,11 +44,12 @@ fn packed_identity_and_family_isolation() {
             "{name}: {reason}"
         );
         if expected == "supported" || expected.ends_with("_corrupt") {
-            assert!(caps
-                .families
-                .iter()
-                .any(|f| f.family == ResultFamily::CrossSectionsUnsteady
-                    && f.status == FamilyStatus::Supported));
+            assert!(
+                caps.families
+                    .iter()
+                    .any(|f| f.family == ResultFamily::CrossSectionsUnsteady
+                        && f.status == FamilyStatus::Supported)
+            );
             let a = s
                 .read_cross_section_result(
                     ResultMode::Unsteady,

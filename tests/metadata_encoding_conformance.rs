@@ -1,7 +1,7 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{metadata::MetadataValue as V, ReadOnlyHdfSession},
     ErrorKind,
+    hdf::{ReadOnlyHdfSession, metadata::MetadataValue as V},
 };
 
 /// Frozen evidence directory: `var` when set, else the copy committed under

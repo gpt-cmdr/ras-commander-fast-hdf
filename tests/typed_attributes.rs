@@ -3,12 +3,11 @@
 //! of the public FEMA eBFE AustinOyster.p03 plan (`generate_legacy_location_excerpts.py`). The h5py
 //! bitfield bytes are recorded below. Source: FEMA estimated Base Flood Elevation (eBFE) program.
 use ras_commander_fast_hdf::{
-    hdf::{metadata::MetadataValue, AttributeType, ByteOrder, ReadOnlyHdfSession},
     ErrorKind, UnsupportedCode,
+    hdf::{AttributeType, ByteOrder, ReadOnlyHdfSession, metadata::MetadataValue},
 };
 const AREA: &str = "Perimeter 1";
-const ROOT: &str =
-    "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Perimeter 1";
+const ROOT: &str = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/2D Flow Areas/Perimeter 1";
 /// h5py `attrs['Property Tables LC Hash'][:8]` (uint8) on the AustinOyster.p03 source.
 const LC_HASH_HEAD: [u8; 8] = [15, 103, 31, 128, 186, 78, 102, 210];
 fn fixture(name: &str) -> ReadOnlyHdfSession {
@@ -87,10 +86,11 @@ fn typed_dataset_attributes_budgets_absence_and_invalid_requests() {
         .iter()
         .map(|a| a.raw_bytes.len())
         .sum();
-    assert!(s
-        .typed_dataset_attributes(&depth, total)
-        .unwrap()
-        .is_supported());
+    assert!(
+        s.typed_dataset_attributes(&depth, total)
+            .unwrap()
+            .is_supported()
+    );
     assert_eq!(
         s.typed_dataset_attributes(&depth, total - 1)
             .unwrap()
@@ -99,10 +99,11 @@ fn typed_dataset_attributes_budgets_absence_and_invalid_requests() {
         Some(UnsupportedCode::ResourceLimit)
     );
     for absent in [format!("{ROOT}/Nope"), "No/Such/Group/x".into()] {
-        assert!(s
-            .typed_dataset_attributes(&absent, 1 << 20)
-            .unwrap()
-            .is_unavailable());
+        assert!(
+            s.typed_dataset_attributes(&absent, 1 << 20)
+                .unwrap()
+                .is_unavailable()
+        );
     }
     for bad in ["", "/", ROOT, "a/../b"] {
         let e = s.typed_dataset_attributes(bad, 1 << 20).unwrap_err();
@@ -192,10 +193,11 @@ fn raw_fixed_strings_refuse_non_text_budgets_absence_and_groups() {
         over.capability().code(),
         Some(UnsupportedCode::ResourceLimit)
     );
-    assert!(s
-        .raw_fixed_strings("Results/Unsteady/Geometry Info/Nope", 1 << 20)
-        .unwrap()
-        .is_unavailable());
+    assert!(
+        s.raw_fixed_strings("Results/Unsteady/Geometry Info/Nope", 1 << 20)
+            .unwrap()
+            .is_unavailable()
+    );
     for bad in ["", "Results/Unsteady/Geometry Info", "a/./b"] {
         assert_eq!(
             s.raw_fixed_strings(bad, 1 << 20).unwrap_err().kind,

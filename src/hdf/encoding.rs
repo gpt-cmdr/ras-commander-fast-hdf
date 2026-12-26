@@ -1,6 +1,6 @@
-use super::reader::{Dataset, Error, File};
 use super::NumericKind as Native;
 use super::TypeClass;
+use super::reader::{Dataset, Error, File};
 use hdf5_reader::storage::Storage;
 use hdf5_reader::{ByteOrder, Datatype};
 fn classify(e: &Error) -> crate::ErrorKind {

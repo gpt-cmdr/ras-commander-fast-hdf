@@ -223,7 +223,7 @@ fn property_lengths_types_and_rings_are_checked() {
 /// output difference of the exporter is the ring repair itself.
 #[test]
 fn tile_loop_without_repair_matches_freestiler_archive() {
-    use crate::freestiler_core::engine::{generate_pmtiles, SilentReporter, TileConfig};
+    use crate::freestiler_core::engine::{SilentReporter, TileConfig, generate_pmtiles};
     use crate::freestiler_core::pmtiles_writer::TileFormat;
     let (coords, rings_at, polygons, features) = fixture();
     let coords = array(&coords);
@@ -263,9 +263,11 @@ fn tile_loop_without_repair_matches_freestiler_archive() {
             (0..n).collect(),
         ),
         vec!["v".into()],
-        vec![(0..40)
-            .map(|i| PropertyValue::Double(f64::from(i) / 4.))
-            .collect()],
+        vec![
+            (0..40)
+                .map(|i| PropertyValue::Double(f64::from(i) / 4.))
+                .collect(),
+        ],
         2,
         5,
     )

@@ -1,7 +1,7 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{families::ReadFamily, mesh_results::ElementDomain, ReadOnlyHdfSession},
     Capability, ErrorKind, UnsupportedCode,
+    hdf::{ReadOnlyHdfSession, families::ReadFamily, mesh_results::ElementDomain},
 };
 fn file(n: &str) -> ReadOnlyHdfSession {
     ReadOnlyHdfSession::open(
@@ -14,7 +14,7 @@ fn file(n: &str) -> ReadOnlyHdfSession {
 
 #[test]
 fn unexpected_summary_ranks_refuse_without_panicking() {
-    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
     for (name, shape) in [
         ("scalar", vec![]),
         ("rank3", vec![1, 1, 1]),
@@ -87,24 +87,26 @@ fn unexpected_root_polygon_never_panics() {
         .find(|d| d.stored.path == "Polygon Info")
         .unwrap();
     assert!(!d.stored.capability.is_supported());
-    assert!(s
-        .read_family_dataset(
+    assert!(
+        s.read_family_dataset(
             ReadFamily::LandCover,
             "Polygon Info",
             None,
             1 << 20,
             1 << 20
         )
-        .is_err());
+        .is_err()
+    );
     assert!(s.read_numeric("Polygon Info", None).is_ok());
-    assert!(inv
-        .datasets
-        .iter()
-        .find(|d| d.stored.path == "Variables")
-        .unwrap()
-        .stored
-        .capability
-        .is_supported());
+    assert!(
+        inv.datasets
+            .iter()
+            .find(|d| d.stored.path == "Variables")
+            .unwrap()
+            .stored
+            .capability
+            .is_supported()
+    );
 }
 
 #[test]
@@ -115,14 +117,15 @@ fn dynamic_scalar_vector_need_time_orientation() {
             .read_family_inventory(ReadFamily::Sediment, 1 << 20)
             .unwrap();
         let p = "Results/Sediment/Output Blocks/Sediment/Sediment Time Series/Cross Sections/Flow";
-        assert!(!inv
-            .datasets
-            .iter()
-            .find(|d| d.stored.path == p)
-            .unwrap()
-            .stored
-            .capability
-            .is_supported());
+        assert!(
+            !inv.datasets
+                .iter()
+                .find(|d| d.stored.path == p)
+                .unwrap()
+                .stored
+                .capability
+                .is_supported()
+        );
         assert_eq!(
             s.read_family_dataset(ReadFamily::Sediment, p, None, 1 << 20, 1 << 20)
                 .unwrap_err()
@@ -152,14 +155,15 @@ fn labelled_summary_requires_exact_evidence_and_preserves_siblings() {
             assert_eq!(d.domain, ElementDomain::Cell);
             assert_eq!(d.time_of_extreme_row, Some(1));
         }
-        assert!(inv
-            .variables
-            .iter()
-            .find(|v| v.name == "Sibling")
-            .unwrap()
-            .capability
-            .is_supported());
-        let p="Results/Unsteady/Output/Output Blocks/Base Output/Summary Output/2D Flow Areas/Perimeter 1/Renamed Evidence";
+        assert!(
+            inv.variables
+                .iter()
+                .find(|v| v.name == "Sibling")
+                .unwrap()
+                .capability
+                .is_supported()
+        );
+        let p = "Results/Unsteady/Output/Output Blocks/Base Output/Summary Output/2D Flow Areas/Perimeter 1/Renamed Evidence";
         assert!(s.read_numeric(p, None).is_ok());
     }
 }

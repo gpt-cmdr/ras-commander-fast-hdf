@@ -1,11 +1,11 @@
 //! Topology edge cases for mesh.rs, driven by frozen synthetic meshes in
 //! tests/fixtures/coverage/coverage_mesh*.h5 (see make_coverage_fixtures.py).
 #![cfg(feature = "mesh")]
+use ras_commander_fast_hdf::ErrorKind;
 use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
 use ras_commander_fast_hdf::mesh::{
-    validate_ring_geometry, GeometryPolicy, OmissionKind, PackedMesh,
+    GeometryPolicy, OmissionKind, PackedMesh, validate_ring_geometry,
 };
-use ras_commander_fast_hdf::ErrorKind;
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -267,10 +267,11 @@ fn zero_face_and_ghost_only_meshes_report_every_omission() {
         (p.cell_ids.len(), p.diagnostics.len(), p.offsets.clone()),
         (0, 3, vec![0])
     );
-    assert!(p
-        .diagnostics
-        .iter()
-        .all(|d| d.kind == OmissionKind::InsufficientFaces));
+    assert!(
+        p.diagnostics
+            .iter()
+            .all(|d| d.kind == OmissionKind::InsufficientFaces)
+    );
     let p = assemble("coverage_mesh.h5", "Empty", GeometryPolicy::Strict, 1).unwrap();
     assert_eq!(
         (p.offsets.clone(), p.cell_ids.len(), p.diagnostics.len()),
