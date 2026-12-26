@@ -339,14 +339,13 @@ fn truncated_payload_is_refused() {
     assert_ne!(entry["h5py"].as_str().unwrap(), "read");
     let s = ReadOnlyHdfSession::open(open(&base, &entry)).unwrap();
     let p = "Modifications/Cut Short/Attributes";
-    let inv = s.read_family_inventory(FAMILY, MAX).unwrap();
-    let d = inv.datasets.iter().find(|d| d.stored.path == p).unwrap();
-    assert_eq!(
-        d.stored.capability.as_str(),
-        "corrupt",
-        "{:?}",
-        d.stored.capability
-    );
+    // Since hdf5-reader 0.13.1 the reader refuses, as libhdf5 does, a dataset whose contiguous
+    // storage runs past the end of the file when the dataset is opened. The family inventory
+    // therefore refuses as corrupt, naming the dataset, instead of listing it as corrupt
+    // (0.12.1 and 0.13.0 refused only the read). The class is unchanged: corrupt.
+    let e = s.read_family_inventory(FAMILY, MAX).expect_err("inventory");
+    assert_eq!(e.kind, ErrorKind::Corrupt, "{e:?}");
+    assert!(e.message.contains("past the end of the"), "{}", e.message);
     let e = s
         .read_family_dataset(FAMILY, p, None, MAX, MAX)
         .expect_err(p);

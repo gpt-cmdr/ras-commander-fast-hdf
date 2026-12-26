@@ -22,17 +22,38 @@
   pin the repaired export of the eight decoded BaldEagle failures and the byte
   equivalence with freestiler when the repair is off. `API_VERSION` stays 12: the
   binding signatures are unchanged.
-- **HDF5 reader 0.13.0.** The engine now depends on `hdf5-reader`/`hdf5-core` 0.13.0 (from
-  0.12.1), so a build with `netcdf-reader` 0.13 (terrio, for one) compiles one HDF5 reader.
-  Upstream 0.13.0 changes only the reader's dependencies: `lru` 0.19, which fixes
-  RUSTSEC-2026-0253 (a possible use-after-free in `LruCache::pop`), and `lz4_flex` 0.14. Its
-  source differs from 0.12.1 only by `map_or(true, ..)` → `is_none_or(..)` rewrites, and the
-  superblock code is unchanged. No engine code changes; reads, refusals and errors are the
-  same. A new test pins the base-address split the engine relies on since 0.12: the reader's
-  `Superblock::base_address` is where the superblock was found, and the engine reads the
-  recorded base itself, so the bytes after a user block still open with numeric reads refused,
-  and a file with a user block is still refused at open. The reader's MSRV is now 1.85; this
-  crate's stays 1.88.
+- **HDF5 reader 0.13.1.** The engine now depends on `hdf5-reader`/`hdf5-core` =0.13.1 (0.5.2:
+  =0.12.1), so a build with `netcdf-reader` 0.13 (terrio, for one) compiles one HDF5 reader.
+  - 0.13.0 changes only the reader's dependencies: `lru` 0.19, which fixes RUSTSEC-2026-0253 (a
+    possible use-after-free in `LruCache::pop`; 0.12.1 used `lru` 0.16.4), and `lz4_flex` 0.14.
+    Its source differs from 0.12.1 only by `map_or(true, ..)` to `is_none_or(..)` rewrites, and the
+    superblock code is unchanged.
+  - 0.13.1 adds robustness checks and one read fix
+    ([upstream changelog](https://github.com/roteiro-gis/netcdf-rust/blob/main/CHANGELOG.md)).
+    The reader now refuses, as libhdf5 does, dataspaces with a dimension larger than its
+    maximum, a rank above 32, or a scalar or null dataspace with a nonzero rank (#143); datasets
+    whose contiguous or compact storage is smaller than the dataspace or runs past the end of
+    the file (#143); and overlapping B-tree or symbol-table nodes and group nodes over the
+    entry limits of a version 0 or 1 superblock (#146). It now reads fractal-heap objects in
+    direct blocks under child indirect blocks, which failed before with an unexpected end of
+    data (#145), and keeps no full-dataset copy when the chunk cache is 0 (#147). The engine
+    reports the new refusals as `corrupt`, like other malformed files.
+  - No engine code changes. On the 156 HEC-RAS files of the release-gate corpus every read
+    returns the same values, refusals and errors as 0.5.2 (323,227 calls over 40,703
+    datasets). Of the crate's 336 HDF5 fixtures, two malformed synthetic files are now refused
+    earlier, still as `corrupt`: in `terrain_modifications/truncated.h5`, whose contiguous
+    storage runs past the end of the file (h5py cannot open it), listing the group or the
+    terrain-modification family is refused instead of only reading the dataset; and in
+    `malformed/r3b_attr_str_size0_dims2p40.h5`, whose root attribute declares a dimension
+    larger than its maximum, every read of the file is refused, because the reader checks
+    attribute dataspaces when it parses an object header. h5py still reads that file's
+    `/data` and fails only on the attributes, so this refusal is wider than h5py's. HEC-RAS
+    does not write either form. A test pins the base-address split the engine relies on since
+    0.12: the reader's `Superblock::base_address` is where the superblock was found, and the
+    engine reads the recorded base itself, so the bytes after a user block still open with
+    numeric reads refused, and a file with a user block is still refused at open.
+  - The reader's MSRV is 1.85; this crate's stays 1.88. Upstream has no `v0.13.1` tag yet; the
+    crates.io packages record commit `2ba2501be5115868cfefddb82907903104f4ba61`.
 
 ## 0.5.2 (2026-12-07)
 
