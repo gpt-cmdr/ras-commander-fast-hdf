@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.5.3 (2026-12-26)
+
+Moves the HDF5 reader to `hdf5-reader`/`hdf5-core` 0.13.1, makes the fluvial-pluvial boundary
+geometry exact on projected coordinates, and restores the tile-ring repair in the PMTiles export.
+The extension `API_VERSION` stays 12 and the engine API stays 10, so ras-commander versions that
+accept 0.5.x also accept 0.5.3. Rust consumers that also use `netcdf-reader` 0.13 (terrio, for
+one) now build one copy of the HDF5 reader, and no longer pull in `lru` 0.16, which
+RUSTSEC-2026-0253 flags.
+
 - Documentation: [Source provenance](docs/reference/provenance.md) now credits
   Mallory Rodrigue as the original author of the extension's numeric reads,
   mesh cell assembly, PMTiles export and tile-ring repair
@@ -54,6 +63,23 @@
     numeric reads refused, and a file with a user block is still refused at open.
   - The reader's MSRV is 1.85; this crate's stays 1.88. Upstream has no `v0.13.1` tag yet; the
     crates.io packages record commit `2ba2501be5115868cfefddb82907903104f4ba61`.
+- **Fluvial-pluvial geometry output change.** The fluvial-pluvial boundary kernel
+  (`src/python/fluvial_geometry.rs`) now decides every orientation, collinearity and
+  segment contact with the same adaptive-precision predicates as mesh ring validation
+  (`src/predicates.rs`). The raw `f64` cross product it used before could round a strict turn
+  to zero at State Plane or UTM coordinate magnitudes, so the two validators could disagree on
+  narrow or nearly collinear cells. Ring areas are now shoelace sums at a ring-local origin with
+  error-free products and differences and Neumaier compensated summation, so polygon areas,
+  the area-conservation check and `removed_area_m2` no longer drift on long, high-aspect-ratio
+  rings. Ring winding is taken from the exact turn at the lowest vertex (IEEE comparison, so
+  `-0.0` equals `0.0`), not from the sign of the rounded area. Polygon rings and IDs are
+  unchanged where the old arithmetic was already exact; reported areas can change in the last
+  bits, and cells the old arithmetic misjudged as collinear or zero-area are now classified
+  exactly. On the 18 distinct 2D meshes of the release-gate corpus (2.87 million cells, four
+  label layouts, 1.6 million output polygons) every ring, hole and region is unchanged from
+  0.5.2, 7% of polygon areas change by at most 2.4e-14 relative, and the same polygons fall
+  under the minimum area. New tests compare the kernel's verdicts with mesh validation and with
+  exact integer arithmetic.
 
 ## 0.5.2 (2026-12-07)
 
