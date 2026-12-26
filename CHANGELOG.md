@@ -86,6 +86,9 @@ RUSTSEC-2026-0253 flags.
   0.5.2, 7% of polygon areas change by at most 2.4e-14 relative, and the same polygons fall
   under the minimum area. New tests compare the kernel's verdicts with mesh validation and with
   exact integer arithmetic.
+- **Dependencies:** `Cargo.lock` moves `serde_json` from 1.0.154 to 1.0.157, outside the
+  ranges of RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659. The export writers
+  compile it into the wheel, though nothing here uses the affected APIs.
 
 ## 0.5.2 (2026-12-07)
 
