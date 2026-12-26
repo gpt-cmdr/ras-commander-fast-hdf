@@ -1,0 +1,7 @@
+The published hdf5-reader 0.13.1 crate package ships no licence file.
+These texts are copied unmodified from https://github.com/roteiro-gis/netcdf-rust at commit
+2ba2501be5115868cfefddb82907903104f4ba61, the commit recorded in the package's .cargo_vcs_info.json
+(upstream has no v0.13.1 tag; the commit merges roteiro-gis/netcdf-rust#152, "Prepare v0.13.1 release"):
+  https://raw.githubusercontent.com/roteiro-gis/netcdf-rust/2ba2501be5115868cfefddb82907903104f4ba61/LICENSE-MIT
+  https://raw.githubusercontent.com/roteiro-gis/netcdf-rust/2ba2501be5115868cfefddb82907903104f4ba61/LICENSE-APACHE
+Retrieved 2026-12-26.
