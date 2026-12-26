@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.5.3 (2026-12-26)
+
+Moves the HDF5 reader to `hdf5-reader`/`hdf5-core` 0.13.1, makes the fluvial-pluvial boundary
+geometry exact on projected coordinates, and restores the tile-ring repair in the PMTiles export.
+The extension `API_VERSION` stays 12 and the engine API stays 10, so ras-commander versions that
+accept 0.5.x also accept 0.5.3. Rust consumers that also use `netcdf-reader` 0.13 (terrio, for
+one) now build one copy of the HDF5 reader, and no longer pull in `lru` 0.16, which
+RUSTSEC-2026-0253 flags.
+
 - Documentation: [Source provenance](docs/reference/provenance.md) now credits
   Mallory Rodrigue as the original author of the extension's numeric reads,
   mesh cell assembly, PMTiles export and tile-ring repair
@@ -22,17 +31,61 @@
   pin the repaired export of the eight decoded BaldEagle failures and the byte
   equivalence with freestiler when the repair is off. `API_VERSION` stays 12: the
   binding signatures are unchanged.
-- **HDF5 reader 0.13.0.** The engine now depends on `hdf5-reader`/`hdf5-core` 0.13.0 (from
-  0.12.1), so a build with `netcdf-reader` 0.13 (terrio, for one) compiles one HDF5 reader.
-  Upstream 0.13.0 changes only the reader's dependencies: `lru` 0.19, which fixes
-  RUSTSEC-2026-0253 (a possible use-after-free in `LruCache::pop`), and `lz4_flex` 0.14. Its
-  source differs from 0.12.1 only by `map_or(true, ..)` → `is_none_or(..)` rewrites, and the
-  superblock code is unchanged. No engine code changes; reads, refusals and errors are the
-  same. A new test pins the base-address split the engine relies on since 0.12: the reader's
-  `Superblock::base_address` is where the superblock was found, and the engine reads the
-  recorded base itself, so the bytes after a user block still open with numeric reads refused,
-  and a file with a user block is still refused at open. The reader's MSRV is now 1.85; this
-  crate's stays 1.88.
+- **HDF5 reader 0.13.1.** The engine now depends on `hdf5-reader`/`hdf5-core` =0.13.1 (0.5.2:
+  =0.12.1), so a build with `netcdf-reader` 0.13 (terrio, for one) compiles one HDF5 reader.
+  - 0.13.0 changes only the reader's dependencies: `lru` 0.19, which fixes RUSTSEC-2026-0253 (a
+    possible use-after-free in `LruCache::pop`; 0.12.1 used `lru` 0.16.4), and `lz4_flex` 0.14.
+    Its source differs from 0.12.1 only by `map_or(true, ..)` to `is_none_or(..)` rewrites, and the
+    superblock code is unchanged.
+  - 0.13.1 adds robustness checks and one read fix
+    ([upstream changelog](https://github.com/roteiro-gis/netcdf-rust/blob/main/CHANGELOG.md)).
+    The reader now refuses, as libhdf5 does, dataspaces with a dimension larger than its
+    maximum, a rank above 32, or a scalar or null dataspace with a nonzero rank (#143); datasets
+    whose contiguous or compact storage is smaller than the dataspace or runs past the end of
+    the file (#143); and overlapping B-tree or symbol-table nodes and group nodes over the
+    entry limits of a version 0 or 1 superblock (#146). It now reads fractal-heap objects in
+    direct blocks under child indirect blocks, which failed before with an unexpected end of
+    data (#145), and keeps no full-dataset copy when the chunk cache is 0 (#147). The engine
+    reports the new refusals as `corrupt`, like other malformed files.
+  - No engine code changes. On the 156 HEC-RAS files of the release-gate corpus every read
+    returns the same values, refusals and errors as 0.5.2 (323,227 calls over 40,703
+    datasets). Of the crate's 336 HDF5 fixtures, two malformed synthetic files are now refused
+    earlier, still as `corrupt`: in `terrain_modifications/truncated.h5`, whose contiguous
+    storage runs past the end of the file (h5py cannot open it), listing the group or the
+    terrain-modification family is refused instead of only reading the dataset; and in
+    `malformed/r3b_attr_str_size0_dims2p40.h5`, whose root attribute declares a dimension
+    larger than its maximum, every read of the file is refused, because the reader checks
+    attribute dataspaces when it parses an object header. h5py still reads that file's
+    `/data` and fails only on the attributes, so this refusal is wider than h5py's. HEC-RAS
+    does not write either form. The same storage check changes one case in ras-commander's
+    bridge suite (`test_patched_contiguous_extent_never_aborts`): a contiguous dataset patched
+    to declare 16 GiB in a 1 MB file, which h5py cannot open, is now refused as `corrupt` for
+    every read, where 0.5.2 refused the whole read as `resource_limit` and returned a short
+    prefix. In `auto` mode the result is unchanged (h5py fallback, which refuses the file);
+    that test needs updating in ras-commander. The ras-commander release-gate stages
+    (`existing` to `fluvial`) are otherwise identical case by case: 32,680 of 32,681 cases. A test pins the base-address split the engine relies on since
+    0.12: the reader's `Superblock::base_address` is where the superblock was found, and the
+    engine reads the recorded base itself, so the bytes after a user block still open with
+    numeric reads refused, and a file with a user block is still refused at open.
+  - The reader's MSRV is 1.85; this crate's stays 1.88. Upstream has no `v0.13.1` tag yet; the
+    crates.io packages record commit `2ba2501be5115868cfefddb82907903104f4ba61`.
+- **Fluvial-pluvial geometry output change.** The fluvial-pluvial boundary kernel
+  (`src/python/fluvial_geometry.rs`) now decides every orientation, collinearity and
+  segment contact with the same adaptive-precision predicates as mesh ring validation
+  (`src/predicates.rs`). The raw `f64` cross product it used before could round a strict turn
+  to zero at State Plane or UTM coordinate magnitudes, so the two validators could disagree on
+  narrow or nearly collinear cells. Ring areas are now shoelace sums at a ring-local origin with
+  error-free products and differences and Neumaier compensated summation, so polygon areas,
+  the area-conservation check and `removed_area_m2` no longer drift on long, high-aspect-ratio
+  rings. Ring winding is taken from the exact turn at the lowest vertex (IEEE comparison, so
+  `-0.0` equals `0.0`), not from the sign of the rounded area. Polygon rings and IDs are
+  unchanged where the old arithmetic was already exact; reported areas can change in the last
+  bits, and cells the old arithmetic misjudged as collinear or zero-area are now classified
+  exactly. On the 18 distinct 2D meshes of the release-gate corpus (2.87 million cells, four
+  label layouts, 1.6 million output polygons) every ring, hole and region is unchanged from
+  0.5.2, 7% of polygon areas change by at most 2.4e-14 relative, and the same polygons fall
+  under the minimum area. New tests compare the kernel's verdicts with mesh validation and with
+  exact integer arithmetic.
 
 ## 0.5.2 (2026-12-07)
 

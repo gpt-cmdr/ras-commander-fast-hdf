@@ -281,6 +281,10 @@ aligned table, a rank other than one, vlen/UTF-8 text, other widths, big-endian 
 members, reordered/missing/extra members or compound padding are Unsupported(schema)
 (vlen members Unsupported(encoding)). A truncated or damaged payload is Corrupt. Each
 table carries its own capability, so one refused table does not hide its siblings.
+The exception is a dataset the HDF5 reader cannot open, for example contiguous storage
+that runs past the end of the file (refused at open since `hdf5-reader` 0.13.1, as
+libhdf5 does). Listing its group fails, so `read_family_inventory` itself is Corrupt and
+names the dataset; h5py cannot open such a file at all.
 
 `read_family_dataset` reads one exact table path whole (slices are refused as
 InvalidRequest) and returns `StoredValues::Compound` with the exact stored bytes and
