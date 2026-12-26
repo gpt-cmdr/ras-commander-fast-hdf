@@ -57,7 +57,13 @@ RUSTSEC-2026-0253 flags.
     larger than its maximum, every read of the file is refused, because the reader checks
     attribute dataspaces when it parses an object header. h5py still reads that file's
     `/data` and fails only on the attributes, so this refusal is wider than h5py's. HEC-RAS
-    does not write either form. A test pins the base-address split the engine relies on since
+    does not write either form. The same storage check changes one case in ras-commander's
+    bridge suite (`test_patched_contiguous_extent_never_aborts`): a contiguous dataset patched
+    to declare 16 GiB in a 1 MB file, which h5py cannot open, is now refused as `corrupt` for
+    every read, where 0.5.2 refused the whole read as `resource_limit` and returned a short
+    prefix. In `auto` mode the result is unchanged (h5py fallback, which refuses the file);
+    that test needs updating in ras-commander. The ras-commander release-gate stages
+    (`existing` to `fluvial`, 32,601 cases) are otherwise identical case by case. A test pins the base-address split the engine relies on since
     0.12: the reader's `Superblock::base_address` is where the superblock was found, and the
     engine reads the recorded base itself, so the bytes after a user block still open with
     numeric reads refused, and a file with a user block is still refused at open.
