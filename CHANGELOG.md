@@ -63,7 +63,7 @@ RUSTSEC-2026-0253 flags.
     every read, where 0.5.2 refused the whole read as `resource_limit` and returned a short
     prefix. In `auto` mode the result is unchanged (h5py fallback, which refuses the file);
     that test needs updating in ras-commander. The ras-commander release-gate stages
-    (`existing` to `fluvial`, 32,601 cases) are otherwise identical case by case. A test pins the base-address split the engine relies on since
+    (`existing` to `fluvial`) are otherwise identical case by case: 32,680 of 32,681 cases. A test pins the base-address split the engine relies on since
     0.12: the reader's `Superblock::base_address` is where the superblock was found, and the
     engine reads the recorded base itself, so the bytes after a user block still open with
     numeric reads refused, and a file with a user block is still refused at open.
