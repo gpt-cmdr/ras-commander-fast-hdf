@@ -6,7 +6,7 @@
 //! `generate_external_links_fixture.py`.
 use ras_commander_fast_hdf::{
     hdf::{NumericValues, ReadOnlyHdfSession, DEFAULT_MAX_BYTES},
-    ErrorKind,
+    ErrorKind, UnsupportedCode,
 };
 use std::path::{Path, PathBuf};
 
@@ -92,4 +92,33 @@ fn a_file_without_the_pack_schema_is_unavailable() {
         .read_campaign_matrix("bad/area", "Maximum Water Surface", DEFAULT_MAX_BYTES)
         .unwrap_err();
     assert_eq!(err.kind, ErrorKind::InvalidRequest);
+}
+
+/// The largest thing `campaign_pack_info` reads decides whether it fits.
+#[test]
+fn every_consulted_payload_counts_towards_max_bytes() {
+    for name in ["campaign_emb.h5", "campaign_ext.h5"] {
+        let s = ReadOnlyHdfSession::open(fixture(name)).unwrap();
+        let bytes = |path: &str| -> usize {
+            let attrs = s.typed_group_attributes(path).unwrap();
+            attrs.iter().map(|a| a.raw_bytes.len()).sum()
+        };
+        let fits = |max_bytes| {
+            let info = s.campaign_pack_info(max_bytes).unwrap();
+            if !info.is_supported() {
+                assert_eq!(
+                    info.capability().code(),
+                    Some(UnsupportedCode::ResourceLimit),
+                    "{name}"
+                );
+            }
+            info.is_supported()
+        };
+        // Three float64 or `S22` values; the string column is the larger one.
+        let plan = 3 * 22;
+        let largest = bytes("/").max(bytes("Campaign")).max(plan);
+        assert!(fits(largest), "{name}: {largest}");
+        assert!(!fits(largest - 1), "{name}: {largest}");
+        assert!(!fits(0), "{name}");
+    }
 }

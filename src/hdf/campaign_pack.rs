@@ -119,10 +119,21 @@ impl ReadOnlyHdfSession {
     /// `Unavailable` when the root `Schema` attribute does not name the
     /// pack schema. A file that claims the schema but stores a damaged or
     /// inconsistent pack layout is `Corrupt`; host errors propagate.
-    /// `max_bytes` bounds each storm-metadata column read, as in the other
-    /// metadata readers; matrix values are not read.
+    /// `max_bytes` bounds each storm-metadata column and the summed stored
+    /// attributes of each group it reads, as in the other metadata readers:
+    /// over budget is `Unsupported(ResourceLimit)`. Matrix values are not read.
     pub fn campaign_pack_info(&self, max_bytes: usize) -> Result<Reported<CampaignPackInfo>> {
-        let root_attrs = self.typed_group_attributes("/")?;
+        match self.read_campaign_pack_info(max_bytes) {
+            Err(e) if e.code == Some(UnsupportedCode::ResourceLimit) => Ok(Reported::unsupported(
+                UnsupportedCode::ResourceLimit,
+                e.message,
+            )),
+            result => result,
+        }
+    }
+
+    fn read_campaign_pack_info(&self, max_bytes: usize) -> Result<Reported<CampaignPackInfo>> {
+        let root_attrs = self.typed_group_attributes_bounded("/", max_bytes)?;
         let schema = match text_attr(&root_attrs, "Schema") {
             Some(result) => match result? {
                 Some(schema) => schema,
@@ -173,7 +184,16 @@ impl ReadOnlyHdfSession {
                 return corrupt(reason);
             }
         };
-        let plans = match self.read_strings(&format!("{storms_root}/Plan")) {
+        let plan_path = format!("{storms_root}/Plan");
+        if let Some(plans) = self.dataset_at(&plan_path)? {
+            if plans.raw_byte_len().map_err(super::map_error)? > max_bytes {
+                return Err(Error::unsupported(
+                    UnsupportedCode::ResourceLimit,
+                    format!("{plan_path}: byte budget exceeded"),
+                ));
+            }
+        }
+        let plans = match self.read_strings(&plan_path) {
             Ok(plans) => plans,
             Err(e) if e.kind == ErrorKind::NotFound => {
                 return corrupt(format!("{storms_root}/Plan: storm column absent"));
@@ -227,18 +247,17 @@ impl ReadOnlyHdfSession {
             }
             Err(e) => return Err(e),
         };
-        if let Ok(campaign_attrs) = self.typed_group_attributes(CAMPAIGN_ROOT) {
-            if let Some(attr) = campaign_attrs.iter().find(|a| a.name == "2D Flow Areas") {
-                if let MetadataValue::Strings(declared) = &attr.value {
-                    let mut declared = declared.clone();
-                    let mut stored = area_names.clone();
-                    declared.sort();
-                    stored.sort();
-                    if declared != stored {
-                        return corrupt(
-                            "Campaign '2D Flow Areas' attribute disagrees with the stored area groups",
-                        );
-                    }
+        let campaign_attrs = self.typed_group_attributes_bounded(CAMPAIGN_ROOT, max_bytes)?;
+        if let Some(attr) = campaign_attrs.iter().find(|a| a.name == "2D Flow Areas") {
+            if let MetadataValue::Strings(declared) = &attr.value {
+                let mut declared = declared.clone();
+                let mut stored = area_names.clone();
+                declared.sort();
+                stored.sort();
+                if declared != stored {
+                    return corrupt(
+                        "Campaign '2D Flow Areas' attribute disagrees with the stored area groups",
+                    );
                 }
             }
         }

@@ -580,6 +580,20 @@ No trimming, suffix removal or fuzzy matching. Independent side capabilities qua
 unmatched sets; unavailable sides do not certify completeness. Duplicated names or unproven
 area association refuse linking.
 
+## Campaign packs (additive within API 10)
+
+These methods read `fast-unsteady-campaign-pack/v1` files.
+
+- `campaign_pack_info(max_bytes)` returns `Reported<CampaignPackInfo>`: the storm table, the
+  geometry mode and each area's matrix names and shapes. It reads no matrix values. A file
+  that does not name the schema is Unavailable, and one that names it with a damaged or
+  inconsistent layout is Corrupt. `max_bytes` bounds each storm column, and the summed stored
+  attributes of the root and `Campaign` groups. Over budget is Unsupported
+  (`resource_limit`).
+- `read_campaign_matrix(area, variable, max_bytes)` reads one float32 `[storms, cells]`
+  matrix. `max_bytes` bounds the decoded values. Any other stored type or rank is Unsupported.
+- `read_campaign_max_wse(area, max_bytes)` reads `Maximum Water Surface` the same way.
+
 ## Cross sections and plan capabilities
 
 `hdf::xs1d` adds non-exhaustive types and methods on `ReadOnlyHdfSession`. The broader 1D
