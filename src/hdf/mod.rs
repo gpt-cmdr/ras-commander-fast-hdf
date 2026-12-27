@@ -4,6 +4,7 @@
 use crate::{Capability, UnsupportedCode};
 pub mod decode_budget;
 mod encoding;
+pub(crate) mod external_links;
 pub(crate) mod reader;
 use crate::{Error, ErrorKind, Result};
 pub use decode_budget::{
@@ -230,6 +231,9 @@ impl ReadOnlyHdfSession {
     /// The session owns `data`, so the whole file stays in memory while it is
     /// open. Every read keeps its usual byte budgets, and the same rules apply as
     /// for a file opened by path: the bytes are read exactly as the file would be.
+    /// One difference: an in-memory file has no directory, so HDF5 external links
+    /// in it are refused as `Unsupported` instead of followed (a session opened
+    /// by path follows them).
     pub fn from_bytes(
         data: Vec<u8>,
         name: impl Into<PathBuf>,
@@ -386,7 +390,7 @@ impl ReadOnlyHdfSession {
     pub fn numeric_capability(&self, path: &str) -> Result<NumericCapability> {
         self.memo(format!("numeric_capability:{:?}", (path,)), || {
             let ds = self.file.dataset(path).map_err(map_error)?;
-            let (parsed_encoding, verdict) = match encoding::encoding(&self.file, &ds) {
+            let (parsed_encoding, verdict) = match encoding::encoding(&ds) {
                 Ok(enc) => {
                     let verdict = encoding::native(ds.dtype(), &enc)
                         .map_err(|e| Error::unsupported(UnsupportedCode::Encoding, e));
@@ -490,7 +494,7 @@ impl ReadOnlyHdfSession {
         let kind = if let Some(kind) = cached.kind.get() {
             *kind
         } else {
-            let enc = encoding::encoding(&self.file, ds)?;
+            let enc = encoding::encoding(ds)?;
             let kind = encoding::native(ds.dtype(), &enc)
                 .map_err(|e| Error::unsupported(UnsupportedCode::Encoding, e))?;
             let _ = cached.kind.set(kind);
@@ -719,6 +723,7 @@ pub mod reference_results;
 
 pub mod mesh_results;
 
+pub mod campaign_pack;
 pub mod catalogue_results;
 pub mod corner_elevations;
 

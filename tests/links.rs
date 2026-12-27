@@ -1,7 +1,8 @@
 #![cfg(feature = "hdf")]
 //! Review P3-6: soft links to datasets are followed in old-style (symbol-table) and new-style
-//! groups, including the root group. Dangling soft links and (never followed) external links
-//! read as absent; a link to a group is a group path. Fixture: `generate_links_fixture.py`.
+//! groups, including the root group. A dangling soft link reads as absent; an external link
+//! whose target file is missing fails as `FileNotFound` (external links are followed, see
+//! `external_links.rs`); a link to a group is a group path. Fixture: `generate_links_fixture.py`.
 use ras_commander_fast_hdf::{hdf::ReadOnlyHdfSession, ErrorKind};
 #[test]
 fn soft_linked_datasets_resolve_in_old_and_new_style_groups() {
@@ -20,14 +21,21 @@ fn soft_linked_datasets_resolve_in_old_and_new_style_groups() {
         }
         let raw = s.raw_fixed_strings("g/soft_str", 1 << 20).unwrap();
         assert_eq!(raw.value().unwrap().raw_bytes, b"ab\0\0".to_vec(), "{lib}");
-        for p in ["g/dangling", "g/ext"] {
-            assert!(
-                s.typed_dataset_attributes(p, 1 << 20)
-                    .unwrap()
-                    .is_unavailable(),
-                "{lib} {p}"
-            );
-        }
+        assert!(
+            s.typed_dataset_attributes("g/dangling", 1 << 20)
+                .unwrap()
+                .is_unavailable(),
+            "{lib} g/dangling"
+        );
+        // `g/ext` points at `absent_other.h5`, which does not exist: external
+        // links are followed, so this is a missing file, not an absent dataset.
+        assert_eq!(
+            s.typed_dataset_attributes("g/ext", 1 << 20)
+                .unwrap_err()
+                .kind,
+            ErrorKind::FileNotFound,
+            "{lib} g/ext"
+        );
         assert_eq!(
             s.typed_dataset_attributes("g/soft_group", 1 << 20)
                 .unwrap_err()

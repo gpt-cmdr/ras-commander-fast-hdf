@@ -201,8 +201,9 @@ impl ReadOnlyHdfSession {
     ///   `Unsupported(resource_limit)` before any attribute is copied or typed. It does not bound
     ///   the object header parse: the reader materializes every attribute message (including
     ///   dense storage) when it opens the dataset, as for every dataset read.
-    /// - A soft link to a dataset is followed. A dangling soft link, or an external link (never
-    ///   followed), reads as absent (`Unavailable`).
+    /// - A soft or external link to a dataset is followed. A dangling soft link, or an
+    ///   external link whose target object is missing, reads as absent (`Unavailable`); an
+    ///   external link whose target file is missing propagates as `FileNotFound`.
     /// - An empty path, a `.`/`..` component or a path naming a group is `InvalidRequest`
     ///   (use `typed_group_attributes` for groups). Malformed attribute messages propagate.
     pub fn typed_dataset_attributes(

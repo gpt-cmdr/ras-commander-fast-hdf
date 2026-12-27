@@ -850,8 +850,17 @@ reads one mesh in one layout with its provenance (module `hdf::corner_elevations
   bytes. Variable-length string attributes, including a vlen `Location`, stay
   Unsupported(encoding); see the divergence table in [mesh-results.md](mesh-results.md).
 - **Links.** Soft links to datasets are followed in new-style and old-style (symbol-table)
-  groups, including the root group. A dangling soft link reads as absent; external links are
-  not followed and also read as absent (Unavailable) in the path-addressed readers.
+  groups, including the root group. A dangling soft link reads as absent. External links
+  (link type 64) are followed as h5py follows them: a relative stored file name resolves
+  against the directory of the file that holds the link, an absolute name is used as stored,
+  and chained links resolve transitively up to 8 file hops (the reader also detects cycles
+  and caps total link expansions). Each target file opens once per session. A missing target
+  file fails as `FileNotFound` naming the resolved path; a missing target object reads as
+  absent in the path-addressed readers (`Unavailable`, or `NotFound` from the direct
+  readers); a cycle or over-deep chain is `Unsupported`. A group listing that contains a
+  broken external link fails instead of omitting the child, because the child's kind cannot
+  be known without opening the target. Sessions opened from memory (`from_bytes`) refuse
+  external links as `Unsupported`.
 
 `hdf::Dataspace { Scalar, Simple(dims), Null }` (`as_str`: `scalar`/`simple`/`null`) is
 explicit on `TypedAttribute`, `NumericCapability`, `StoredDataset`, `CompoundTable` and

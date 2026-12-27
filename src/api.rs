@@ -188,6 +188,10 @@ pub const ENTRYPOINTS: &[Entrypoint] = &[
     e("ReadOnlyHdfSession", "feature_layer", "arrow"),
     e("ReadOnlyHdfSession", "mesh_cell_points_layer", "arrow"),
     e("ReadOnlyHdfSession", "read_layer", "arrow"),
+    // Additive within API 10: fast-unsteady campaign packs.
+    e("ReadOnlyHdfSession", "campaign_pack_info", "hdf"),
+    e("ReadOnlyHdfSession", "read_campaign_matrix", "hdf"),
+    e("ReadOnlyHdfSession", "read_campaign_max_wse", "hdf"),
 ];
 
 /// What this build of the engine offers.

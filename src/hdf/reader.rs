@@ -61,7 +61,18 @@
 //! Every read also reserves its estimated memory from the file's in-flight
 //! decode budget ([`super::decode_budget`]) after the policy admits it and
 //! before the reader allocates, and holds it until the read returns.
+//!
+//! External links (link type 64) are followed through the resolver in
+//! [`super::external_links`], installed here at open time. A dataset reached
+//! through a link belongs to the target file, so [`Dataset`] carries the
+//! [`FileEntry`](super::external_links::FileEntry) that holds it: verdicts
+//! and datatype proofs re-read that file's object header, never the linking
+//! file's header at the same address.
 use super::decode_budget::{DecodeBudget, Reservation};
+use super::external_links::{
+    storage_id, FileEntry, OpenTemplate, RefusingExternalLinkResolver, Registry,
+    SessionExternalLinkResolver,
+};
 use h5::messages::layout::DataLayout;
 use h5::messages::HdfMessage;
 use hdf5_reader as h5;
@@ -108,17 +119,20 @@ impl Refusal {
     }
 }
 
-/// Per-file policy verdicts and raw attribute lists, by object address, and
-/// the decode budget the file's reads draw on.
+/// Per-session policy verdicts (by owning file and object address) and raw
+/// attribute lists (by caller-supplied identity key), and the decode budget
+/// the session's reads draw on. One `Shared` covers the session file and
+/// every external-link target opened through it, so external reads draw on
+/// the same budget as local ones.
 struct Shared {
-    verdicts: Mutex<HashMap<u64, Option<Refusal>>>,
-    raw_attributes: Mutex<HashMap<u64, Arc<[h5::RawAttribute]>>>,
+    verdicts: Mutex<HashMap<(usize, u64), Option<Refusal>>>,
+    raw_attributes: Mutex<HashMap<String, Arc<[h5::RawAttribute]>>>,
     budget: Mutex<Arc<DecodeBudget>>,
 }
 
 /// The base address a superblock at the start of the file records. Its offset in the
 /// superblock depends on the superblock version.
-fn recorded_base_address(file: &h5::Hdf5File) -> Result<u64> {
+pub(crate) fn recorded_base_address(file: &h5::Hdf5File) -> Result<u64> {
     let superblock = file.superblock();
     let at = match superblock.version {
         0 => 24,
@@ -135,16 +149,22 @@ fn recorded_base_address(file: &h5::Hdf5File) -> Result<u64> {
         .fold(0, |value, byte| (value << 8) | u64::from(*byte)))
 }
 
-/// An open HDF5 file.
+/// An open HDF5 file: the session file, plus the registry of every file
+/// opened through its external links.
 #[derive(Clone)]
 pub(crate) struct File {
     inner: h5::Hdf5File,
-    recorded_base: u64,
     shared: Arc<Shared>,
+    registry: Arc<Registry>,
+    root_entry: Arc<FileEntry>,
 }
 
 impl File {
-    fn wrap(inner: h5::Hdf5File, budget: Arc<DecodeBudget>) -> Result<Self> {
+    fn wrap(
+        inner: h5::Hdf5File,
+        budget: Arc<DecodeBudget>,
+        registry: Arc<Registry>,
+    ) -> Result<Self> {
         // hdf5-reader 0.12 reads past a user block, but no read of such a file has been
         // compared with h5py and the datatype decoder assumes a zero base. Refuse it whole.
         if inner.superblock().base_address != 0 {
@@ -152,42 +172,80 @@ impl File {
                 "non-zero superblock base address".into(),
             ));
         }
-        let recorded_base = recorded_base_address(&inner)?;
+        let root_entry = registry.register(inner.clone())?;
         Ok(Self {
             inner,
-            recorded_base,
             shared: Arc::new(Shared {
                 verdicts: Mutex::default(),
                 raw_attributes: Mutex::default(),
                 budget: Mutex::new(budget),
             }),
+            registry,
+            root_entry,
         })
     }
     pub(crate) fn open_with_options(
         path: impl AsRef<std::path::Path>,
-        options: h5::OpenOptions,
+        mut options: h5::OpenOptions,
         budget: Arc<DecodeBudget>,
     ) -> Result<Self> {
-        Self::wrap(h5::Hdf5File::open_with_options(path, options)?, budget)
+        let path = path.as_ref();
+        let registry = Registry::new();
+        if options.external_link_resolver.is_none() {
+            // Relative external file names resolve against this file's
+            // directory; targets inherit this file's cache/read limits.
+            let base_dir = std::path::absolute(path)
+                .ok()
+                .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+                .or_else(|| {
+                    path.parent()
+                        .filter(|p| !p.as_os_str().is_empty())
+                        .map(std::path::Path::to_path_buf)
+                })
+                .unwrap_or_else(|| std::path::PathBuf::from("."));
+            options.external_link_resolver = Some(SessionExternalLinkResolver::new(
+                base_dir,
+                OpenTemplate::from_options(&options),
+                registry.clone(),
+            ));
+        }
+        Self::wrap(
+            h5::Hdf5File::open_with_options(path, options)?,
+            budget,
+            registry,
+        )
     }
     /// A file over any storage backend (the presence measurement counts the bytes it reads).
     #[cfg(all(test, feature = "mesh"))]
     pub(crate) fn from_storage_with_options(
         storage: h5::storage::DynStorage,
-        options: h5::OpenOptions,
+        mut options: h5::OpenOptions,
         budget: Arc<DecodeBudget>,
     ) -> Result<Self> {
+        let registry = Registry::new();
+        if options.external_link_resolver.is_none() {
+            options.external_link_resolver = Some(Arc::new(RefusingExternalLinkResolver));
+        }
         Self::wrap(
             h5::Hdf5File::from_storage_with_options(storage, options)?,
             budget,
+            registry,
         )
     }
     pub(crate) fn from_vec_with_options(
         data: Vec<u8>,
-        options: h5::OpenOptions,
+        mut options: h5::OpenOptions,
         budget: Arc<DecodeBudget>,
     ) -> Result<Self> {
-        Self::wrap(h5::Hdf5File::from_vec_with_options(data, options)?, budget)
+        let registry = Registry::new();
+        if options.external_link_resolver.is_none() {
+            options.external_link_resolver = Some(Arc::new(RefusingExternalLinkResolver));
+        }
+        Self::wrap(
+            h5::Hdf5File::from_vec_with_options(data, options)?,
+            budget,
+            registry,
+        )
     }
     /// The decode budget this file's reads draw on.
     pub(crate) fn decode_budget(&self) -> Arc<DecodeBudget> {
@@ -202,10 +260,82 @@ impl File {
         *self.shared.budget.lock().unwrap_or_else(|e| e.into_inner()) = budget;
     }
     pub(crate) fn dataset(&self, path: &str) -> Result<Dataset> {
+        let inner = self.inner.dataset(path)?;
+        let owner = self.resolve_owner(path, &inner)?;
         Ok(Dataset {
-            inner: self.inner.dataset(path)?,
+            inner,
             file: self.clone(),
+            owner,
+            path: path.to_owned(),
         })
+    }
+
+    /// Which opened file holds `ds`, opened at `path` through this file.
+    ///
+    /// With no external target opened there is only one candidate. Otherwise
+    /// the parent group's storage names the usual owner (a link to a group:
+    /// everything below it lives in the target file); the candidate is
+    /// verified against the dataset (object-header kind, dataspace dims and
+    /// the exact datatype message bytes) before it is trusted, and the other
+    /// opened files are tried when it does not match (a link straight to a
+    /// dataset). Several verified owners are accepted only when their filter
+    /// verdicts agree; anything else is refused rather than guessed.
+    fn resolve_owner(&self, path: &str, ds: &h5::Dataset) -> Result<Arc<FileEntry>> {
+        let entries = self.registry.snapshot();
+        if entries.len() == 1 {
+            return Ok(self.root_entry.clone());
+        }
+        let parent = self.parent_entry(path)?;
+        let mut candidates: Vec<Arc<FileEntry>> = Vec::with_capacity(entries.len());
+        if let Some(parent) = parent {
+            candidates.push(parent);
+        }
+        for entry in &entries {
+            if !candidates.iter().any(|c| c.id == entry.id) {
+                candidates.push(entry.clone());
+            }
+        }
+        let raw_datatype = ds.raw_datatype()?;
+        let matches: Vec<Arc<FileEntry>> = candidates
+            .into_iter()
+            .filter(|entry| header_matches(entry, ds, &raw_datatype))
+            .collect();
+        match matches.as_slice() {
+            [only] => Ok(only.clone()),
+            [] => Err(Error::InvalidData(format!(
+                "dataset '{path}' could not be matched to any opened file"
+            ))),
+            [first, rest @ ..] => {
+                let verdict = self.verdict(first, ds.address())?;
+                if rest
+                    .iter()
+                    .all(|e| self.verdict(e, ds.address()).ok() == Some(verdict))
+                {
+                    Ok(first.clone())
+                } else {
+                    Err(Error::UnsupportedEncoding(format!(
+                        "dataset '{path}' matches several opened files with \
+                         different filter policies"
+                    )))
+                }
+            }
+        }
+    }
+
+    /// The registry entry of the file holding `path`'s parent group.
+    fn parent_entry(&self, path: &str) -> Result<Option<Arc<FileEntry>>> {
+        let parts: Vec<&str> = path
+            .trim_start_matches('/')
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect();
+        let mut group = self.inner.root_group()?;
+        if let Some((_, parents)) = parts.split_last() {
+            for part in parents {
+                group = group.group(part)?;
+            }
+        }
+        Ok(self.registry.by_storage(storage_id(group.storage())))
     }
     pub(crate) fn group(&self, path: &str) -> Result<Group> {
         Ok(Group {
@@ -218,31 +348,35 @@ impl File {
     }
     /// The base address the superblock records. The reader's `Superblock` reports where it
     /// found the superblock instead, which `wrap` has checked is zero.
+    #[cfg(test)]
     pub(crate) fn recorded_base_address(&self) -> u64 {
-        self.recorded_base
+        self.root_entry.recorded_base
     }
+    #[cfg(test)]
     pub(crate) fn superblock(&self) -> &h5::superblock::Superblock {
         self.inner.superblock()
-    }
-    pub(crate) fn storage(&self) -> &dyn h5::Storage {
-        self.inner.storage()
     }
     /// A file over a storage backend of the engine's own.
     pub(crate) fn from_storage(
         storage: h5::storage::DynStorage,
         budget: Arc<DecodeBudget>,
     ) -> Result<Self> {
+        let options = h5::OpenOptions::default()
+            .with_external_link_resolver(Arc::new(RefusingExternalLinkResolver));
         Self::wrap(
-            h5::Hdf5File::from_storage_with_options(storage, h5::OpenOptions::default())?,
+            h5::Hdf5File::from_storage_with_options(storage, options)?,
             budget,
+            Registry::new(),
         )
     }
 
-    /// The raw attributes of the object at `address`, parsed once per file
-    /// (the reader parses the object header again on every call).
+    /// The raw attributes of one object, parsed once per `key` (the reader
+    /// parses the object header again on every call). The key names the
+    /// object within its owning file, so equal addresses in different
+    /// linked files never alias.
     fn raw_attributes(
         &self,
-        address: u64,
+        key: String,
         parse: impl FnOnce() -> Result<Vec<h5::RawAttribute>>,
     ) -> Result<Arc<[h5::RawAttribute]>> {
         let cache = || {
@@ -251,33 +385,33 @@ impl File {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
         };
-        if let Some(found) = cache().get(&address) {
+        if let Some(found) = cache().get(&key) {
             return Ok(found.clone());
         }
         let parsed: Arc<[h5::RawAttribute]> = parse()?.into();
-        Ok(cache().entry(address).or_insert(parsed).clone())
+        Ok(cache().entry(key).or_insert(parsed).clone())
     }
 
-    /// Both policies for the dataset whose object header is at `address`.
-    /// Only verdicts are cached; a malformed index header is an error each
-    /// time, as in the reader.
-    fn verdict(&self, address: u64) -> Result<Option<Refusal>> {
+    /// Both policies for the dataset whose object header is at `address`
+    /// in `owner`. Only verdicts are cached; a malformed index header is an
+    /// error each time, as in the reader.
+    fn verdict(&self, owner: &FileEntry, address: u64) -> Result<Option<Refusal>> {
         let cache = || {
             self.shared
                 .verdicts
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
         };
-        if let Some(&verdict) = cache().get(&address) {
+        if let Some(&verdict) = cache().get(&(owner.id, address)) {
             return Ok(verdict);
         }
-        let verdict = self.compute_verdict(address)?;
-        cache().insert(address, verdict);
+        let verdict = Self::compute_verdict(owner, address)?;
+        cache().insert((owner.id, address), verdict);
         Ok(verdict)
     }
 
-    fn compute_verdict(&self, address: u64) -> Result<Option<Refusal>> {
-        let header = self.inner.get_or_parse_header(address)?;
+    fn compute_verdict(owner: &FileEntry, address: u64) -> Result<Option<Refusal>> {
+        let header = owner.file.get_or_parse_header(address)?;
         // The reader keeps the last layout and filter pipeline message.
         let mut layout = None;
         let mut pipeline = None;
@@ -292,7 +426,7 @@ impl File {
             return Ok(None);
         };
         // No chunk index: nothing is allocated and every read is fill.
-        if h5::io::Cursor::is_undefined_offset(*index, self.superblock().offset_size) {
+        if h5::io::Cursor::is_undefined_offset(*index, owner.file.superblock().offset_size) {
             return Ok(None);
         }
         // Decoding runs from the last filter to the first; every filter but
@@ -313,6 +447,46 @@ impl File {
         }
         Ok(None)
     }
+}
+
+/// Whether the object header at `ds`'s address in `entry` is `ds` itself:
+/// a dataset header (the reader's own group/dataset classification) whose
+/// dataspace dims and exact datatype message bytes are the dataset's.
+fn header_matches(entry: &FileEntry, ds: &h5::Dataset, raw_datatype: &[u8]) -> bool {
+    let Ok(header) = entry.file.get_or_parse_header(ds.address()) else {
+        return false;
+    };
+    let mut dims: Option<&[u64]> = None;
+    let mut is_dataset = false;
+    for message in &header.messages {
+        match message {
+            HdfMessage::SymbolTable(_)
+            | HdfMessage::Link(_)
+            | HdfMessage::LinkInfo(_)
+            | HdfMessage::GroupInfo(_) => return false,
+            HdfMessage::Dataspace(m) => {
+                dims = Some(&m.dims);
+                is_dataset = true;
+            }
+            HdfMessage::DataLayout(_)
+            | HdfMessage::FillValue(_)
+            | HdfMessage::FilterPipeline(_) => {
+                is_dataset = true;
+            }
+            _ => {}
+        }
+    }
+    if !is_dataset || dims != Some(ds.shape()) {
+        return false;
+    }
+    let source = super::encoding::HeaderSource {
+        storage: entry.storage(),
+        offset_size: entry.offset_size(),
+        length_size: entry.length_size(),
+        recorded_base: entry.recorded_base,
+    };
+    super::encoding::datatype_payload_for(&source, ds.address())
+        .is_ok_and(|payload| payload == raw_datatype)
 }
 
 /// A group of an open file.
@@ -340,16 +514,27 @@ impl Group {
         self.inner.attributes()
     }
     pub(crate) fn raw_attributes(&self) -> Result<Arc<[h5::RawAttribute]>> {
+        // The group's own storage names its file exactly, linked or not.
+        let key = format!(
+            "g:{}:{:#x}",
+            storage_id(self.inner.storage()),
+            self.inner.address()
+        );
         self.file
-            .raw_attributes(self.inner.address(), || self.inner.raw_attributes())
+            .raw_attributes(key, || self.inner.raw_attributes())
     }
 }
 
 /// A dataset of an open file. The read methods apply the engine's policies.
+/// `owner` is the file that holds the dataset (the session file, or an
+/// external-link target); `file` is the session file, whose decode budget
+/// every read draws on.
 #[derive(Clone)]
 pub(crate) struct Dataset {
     inner: h5::Dataset,
     file: File,
+    owner: Arc<FileEntry>,
+    path: String,
 }
 
 /// Number of elements of a selection (`None` on overflow).
@@ -406,8 +591,26 @@ impl Dataset {
         self.inner.attributes()
     }
     pub(crate) fn raw_attributes(&self) -> Result<Arc<[h5::RawAttribute]>> {
+        // Owner + address + the path this handle was opened by: two links to
+        // one object parse twice rather than ever alias another object.
+        let key = format!(
+            "d:{}:{:#x}:{}",
+            self.owner.id,
+            self.inner.address(),
+            self.path
+        );
         self.file
-            .raw_attributes(self.inner.address(), || self.inner.raw_attributes())
+            .raw_attributes(key, || self.inner.raw_attributes())
+    }
+
+    /// Where this dataset's object header lives, for datatype proofs.
+    pub(crate) fn header_source(&self) -> super::encoding::HeaderSource<'_> {
+        super::encoding::HeaderSource {
+            storage: self.owner.storage(),
+            offset_size: self.owner.offset_size(),
+            length_size: self.owner.length_size(),
+            recorded_base: self.owner.recorded_base,
+        }
     }
 
     /// Apply the policies before a read of `elements` elements. The reader
@@ -416,7 +619,7 @@ impl Dataset {
         if elements == Some(0) {
             return Ok(());
         }
-        match self.file.verdict(self.inner.address())? {
+        match self.file.verdict(&self.owner, self.inner.address())? {
             Some(refusal) => Err(refusal.error()),
             None => Ok(()),
         }

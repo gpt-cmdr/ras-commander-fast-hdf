@@ -83,7 +83,7 @@ fn numeric_errors_keep_complete_original_error() {
     {
         let s = ReadOnlyHdfSession::open(&path).unwrap();
         let ds = s.file.dataset("data").unwrap();
-        let expected = encoding::encoding(&s.file, &ds).unwrap_err();
+        let expected = encoding::encoding(&ds).unwrap_err();
         assert_eq!(expected.code, Some(UnsupportedCode::ResourceLimit));
         for _ in 0..2 {
             assert_eq!(s.read_numeric("data", None).unwrap_err(), expected);

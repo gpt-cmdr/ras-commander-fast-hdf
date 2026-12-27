@@ -73,7 +73,34 @@ fn absent(family: LayerFamily, outcome: &str) -> bool {
 /// does not open (malformed fixtures).
 fn compare(path: &Path) -> Option<usize> {
     let s = ReadOnlyHdfSession::open(path).ok()?;
-    let presence = s.layer_family_presence().unwrap();
+    // A host error (for example a broken external link whose target file is
+    // missing) propagates from presence checks and from every full reader
+    // alike; agreement is then that both fail the same way.
+    let presence = match s.layer_family_presence() {
+        Ok(presence) => presence,
+        Err(e) => {
+            assert!(
+                matches!(
+                    e.kind,
+                    ras_commander_fast_hdf::ErrorKind::Io
+                        | ras_commander_fast_hdf::ErrorKind::Internal
+                        | ras_commander_fast_hdf::ErrorKind::FileNotFound
+                ),
+                "{}: presence failed with {e:?}",
+                path.display()
+            );
+            for family in LAYER_FAMILIES {
+                let full = full_read(&s, *family, DEFAULT_MAX_BYTES);
+                assert!(
+                    full.contains(e.kind.as_str()),
+                    "{}: {}: presence {e:?}, full read {full}",
+                    path.display(),
+                    family.as_str()
+                );
+            }
+            return Some(0);
+        }
+    };
     assert_eq!(presence.len(), LAYER_FAMILIES.len());
     let mut stored = 0;
     for (family, p) in &presence {
