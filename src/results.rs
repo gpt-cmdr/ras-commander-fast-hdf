@@ -266,120 +266,6 @@ impl Accumulator {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn reduce(
-        rows: &[&[f32]],
-        offset: Option<Vec<f32>>,
-        threshold: Option<f32>,
-        parallel: bool,
-    ) -> Reduction {
-        let n = rows.first().map_or(0, |r| r.len());
-        let mut acc = Accumulator::new(n, offset, threshold).unwrap();
-        for row in rows {
-            acc.update(row, parallel).unwrap();
-        }
-        acc.finish()
-    }
-
-    #[test]
-    fn missing_ties_and_all_missing() {
-        let nan = f32::NAN;
-        let inf = f32::INFINITY;
-        let r = reduce(
-            &[
-                &[1.0, nan, -5.0, inf],
-                &[3.0, nan, -2.0, 2.0],
-                &[3.0, nan, -7.0, nan],
-            ],
-            None,
-            None,
-            false,
-        );
-        assert_eq!(r.maximum[0], 3.0);
-        assert_eq!(r.peak_index, vec![1, -1, 1, 1]);
-        assert!(r.maximum[1].is_nan());
-        // Valid negative stored values are kept; infinity is missing.
-        assert_eq!(r.maximum[2], -2.0);
-        assert_eq!(r.maximum[3], 2.0);
-        assert_eq!(r.finite_count, vec![3, 0, 3, 1]);
-        assert_eq!(r.rows, 3);
-        assert!(r.exceed_count.is_none());
-    }
-
-    #[test]
-    fn offset_clips_and_threshold_is_inclusive() {
-        let r = reduce(
-            &[&[10.0, 5.0, 1.0], &[12.0, 4.0, 2.0], &[11.0, 6.0, 3.0]],
-            Some(vec![10.0, 7.0, f32::NAN]),
-            Some(1.0),
-            false,
-        );
-        assert_eq!(r.maximum[..2], [2.0, 0.0]);
-        assert!(r.maximum[2].is_nan());
-        assert_eq!(r.peak_index, vec![1, 0, -1]);
-        assert_eq!(r.exceed_count.unwrap(), vec![2, 0, 0]);
-        assert_eq!(r.first_exceed_index.unwrap(), vec![1, -1, -1]);
-    }
-
-    #[test]
-    fn blocks_and_parallel_slabs_match_serial() {
-        let n = SLAB * 2 + 17;
-        let rows: Vec<Vec<f32>> = (0..7)
-            .map(|t| {
-                (0..n)
-                    .map(|j| match (t * 31 + j) % 11 {
-                        0 => f32::NAN,
-                        k => (k as f32 - 5.0) * (j % 3) as f32,
-                    })
-                    .collect()
-            })
-            .collect();
-        let refs: Vec<&[f32]> = rows.iter().map(Vec::as_slice).collect();
-        let serial = reduce(&refs, None, Some(0.0), false);
-        let mut acc = Accumulator::new(n, None, Some(0.0)).unwrap();
-        acc.update(&rows[..3].concat(), true).unwrap();
-        acc.update(&rows[3..].concat(), true).unwrap();
-        let blocked = acc.finish();
-        assert_eq!(serial.peak_index, blocked.peak_index);
-        assert_eq!(serial.finite_count, blocked.finite_count);
-        assert_eq!(serial.exceed_count, blocked.exceed_count);
-        assert_eq!(serial.first_exceed_index, blocked.first_exceed_index);
-        let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
-        assert_eq!(bits(&serial.maximum), bits(&blocked.maximum));
-    }
-
-    #[test]
-    fn block_rows_respect_budget_and_one_row_floor() {
-        // Whole chunks fit: whole-chunk multiples.
-        assert_eq!(block_rows(12, 1000, 64_000), 60);
-        assert_eq!(block_rows(1, 1000, 64_000), 64);
-        // One storage chunk (all 865 rows) exceeds the budget: budget-sized slabs.
-        assert_eq!(block_rows(865, 1000, 64_000), 64);
-        assert_eq!(block_rows(865, 1000, 5_500), 5);
-        // Budget smaller than one row: one-row floor.
-        assert_eq!(block_rows(865, 1000, 1), 1);
-        assert_eq!(block_rows(1, 1000, 999), 1);
-        assert_eq!(block_rows(0, 0, 0), 1);
-        for (chunk, row, budget) in [(865u64, 359_516u64, 16u64 << 20), (7, 8, 100), (3, 4, 11)] {
-            let rows = block_rows(chunk, row, budget);
-            assert!(rows == 1 || rows * row <= budget, "{chunk} {row} {budget}");
-        }
-    }
-
-    #[test]
-    fn rejects_bad_shapes_and_threshold() {
-        assert!(Accumulator::new(3, Some(vec![0.0; 2]), None).is_err());
-        assert!(Accumulator::new(3, None, Some(f32::NAN)).is_err());
-        let mut acc = Accumulator::new(3, None, None).unwrap();
-        assert!(acc.update(&[1.0; 4], false).is_err());
-        let empty = Accumulator::new(0, None, None).unwrap().finish();
-        assert!(empty.maximum.is_empty() && empty.rows == 0);
-    }
-}
-
 /// Requested row-block budget, not a total process RSS promise. Float64 storage
 /// is narrowed to float32 only for this result-specific reduction API.
 /// PartialEq follows IEEE float equality: a request containing NaN is not equal to itself.
@@ -568,5 +454,119 @@ impl Reduction {
             first_exceed_index,
             rows,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reduce(
+        rows: &[&[f32]],
+        offset: Option<Vec<f32>>,
+        threshold: Option<f32>,
+        parallel: bool,
+    ) -> Reduction {
+        let n = rows.first().map_or(0, |r| r.len());
+        let mut acc = Accumulator::new(n, offset, threshold).unwrap();
+        for row in rows {
+            acc.update(row, parallel).unwrap();
+        }
+        acc.finish()
+    }
+
+    #[test]
+    fn missing_ties_and_all_missing() {
+        let nan = f32::NAN;
+        let inf = f32::INFINITY;
+        let r = reduce(
+            &[
+                &[1.0, nan, -5.0, inf],
+                &[3.0, nan, -2.0, 2.0],
+                &[3.0, nan, -7.0, nan],
+            ],
+            None,
+            None,
+            false,
+        );
+        assert_eq!(r.maximum[0], 3.0);
+        assert_eq!(r.peak_index, vec![1, -1, 1, 1]);
+        assert!(r.maximum[1].is_nan());
+        // Valid negative stored values are kept; infinity is missing.
+        assert_eq!(r.maximum[2], -2.0);
+        assert_eq!(r.maximum[3], 2.0);
+        assert_eq!(r.finite_count, vec![3, 0, 3, 1]);
+        assert_eq!(r.rows, 3);
+        assert!(r.exceed_count.is_none());
+    }
+
+    #[test]
+    fn offset_clips_and_threshold_is_inclusive() {
+        let r = reduce(
+            &[&[10.0, 5.0, 1.0], &[12.0, 4.0, 2.0], &[11.0, 6.0, 3.0]],
+            Some(vec![10.0, 7.0, f32::NAN]),
+            Some(1.0),
+            false,
+        );
+        assert_eq!(r.maximum[..2], [2.0, 0.0]);
+        assert!(r.maximum[2].is_nan());
+        assert_eq!(r.peak_index, vec![1, 0, -1]);
+        assert_eq!(r.exceed_count.unwrap(), vec![2, 0, 0]);
+        assert_eq!(r.first_exceed_index.unwrap(), vec![1, -1, -1]);
+    }
+
+    #[test]
+    fn blocks_and_parallel_slabs_match_serial() {
+        let n = SLAB * 2 + 17;
+        let rows: Vec<Vec<f32>> = (0..7)
+            .map(|t| {
+                (0..n)
+                    .map(|j| match (t * 31 + j) % 11 {
+                        0 => f32::NAN,
+                        k => (k as f32 - 5.0) * (j % 3) as f32,
+                    })
+                    .collect()
+            })
+            .collect();
+        let refs: Vec<&[f32]> = rows.iter().map(Vec::as_slice).collect();
+        let serial = reduce(&refs, None, Some(0.0), false);
+        let mut acc = Accumulator::new(n, None, Some(0.0)).unwrap();
+        acc.update(&rows[..3].concat(), true).unwrap();
+        acc.update(&rows[3..].concat(), true).unwrap();
+        let blocked = acc.finish();
+        assert_eq!(serial.peak_index, blocked.peak_index);
+        assert_eq!(serial.finite_count, blocked.finite_count);
+        assert_eq!(serial.exceed_count, blocked.exceed_count);
+        assert_eq!(serial.first_exceed_index, blocked.first_exceed_index);
+        let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(&serial.maximum), bits(&blocked.maximum));
+    }
+
+    #[test]
+    fn block_rows_respect_budget_and_one_row_floor() {
+        // Whole chunks fit: whole-chunk multiples.
+        assert_eq!(block_rows(12, 1000, 64_000), 60);
+        assert_eq!(block_rows(1, 1000, 64_000), 64);
+        // One storage chunk (all 865 rows) exceeds the budget: budget-sized slabs.
+        assert_eq!(block_rows(865, 1000, 64_000), 64);
+        assert_eq!(block_rows(865, 1000, 5_500), 5);
+        // Budget smaller than one row: one-row floor.
+        assert_eq!(block_rows(865, 1000, 1), 1);
+        assert_eq!(block_rows(1, 1000, 999), 1);
+        assert_eq!(block_rows(0, 0, 0), 1);
+        for (chunk, row, budget) in [(865u64, 359_516u64, 16u64 << 20), (7, 8, 100), (3, 4, 11)] {
+            let rows = block_rows(chunk, row, budget);
+            assert!(rows == 1 || rows * row <= budget, "{chunk} {row} {budget}");
+        }
+    }
+
+    #[test]
+    fn rejects_bad_shapes_and_threshold() {
+        assert!(Accumulator::new(3, Some(vec![0.0; 2]), None).is_err());
+        assert!(Accumulator::new(3, None, Some(f32::NAN)).is_err());
+        let mut acc = Accumulator::new(3, None, None).unwrap();
+        assert!(acc.update(&[1.0; 4], false).is_err());
+        let empty = Accumulator::new(0, None, None).unwrap().finish();
+        assert!(empty.maximum.is_empty() && empty.rows == 0);
     }
 }
