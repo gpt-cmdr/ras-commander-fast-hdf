@@ -229,7 +229,7 @@ SOFTWARE.
 | serde | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | [b30df9a48463](#licence-b30df9a48463), [23f18e03dc49](#licence-23f18e03dc49) |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | [b30df9a48463](#licence-b30df9a48463), [23f18e03dc49](#licence-23f18e03dc49) |
 | serde_derive (compile time only) | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde | [b30df9a48463](#licence-b30df9a48463), [23f18e03dc49](#licence-23f18e03dc49) |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | https://github.com/serde-rs/json | [b30df9a48463](#licence-b30df9a48463), [23f18e03dc49](#licence-23f18e03dc49) |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json | [b30df9a48463](#licence-b30df9a48463), [23f18e03dc49](#licence-23f18e03dc49) |
 | serde_with | 3.24.0 | MIT OR Apache-2.0 | https://github.com/jonasbb/serde_with/ | [143368af9701](#licence-143368af9701), [7576269ea71f](#licence-7576269ea71f) |
 | serde_with_macros (compile time only) | 3.24.0 | MIT OR Apache-2.0 | https://github.com/jonasbb/serde_with/ | [143368af9701](#licence-143368af9701), [7576269ea71f](#licence-7576269ea71f) |
 | simd-adler32 | 0.3.10 | MIT | https://github.com/mcountryman/simd-adler32 | [42a35170233e](#licence-42a35170233e) |
@@ -4126,7 +4126,7 @@ limitations under the License.
 
 ### licence-b30df9a48463
 
-File(s): LICENSE-APACHE, LICENSE_APACHE. Used by: allocator-api2 0.2.21, anyhow 1.0.104, deku 0.15.1, deku_derive 0.15.1, dyn-clone 1.0.20, geoarrow-array 0.9.0, geoarrow-schema 0.9.0, geopackage 0.10.0, geopackage-core 0.10.2, geoparquet 0.9.0, itoa 1.0.18, libc 0.2.191, num_enum 0.7.6, num_enum_derive 0.7.6, paste 1.0.15, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, unicode-ident 1.0.27.
+File(s): LICENSE-APACHE, LICENSE_APACHE. Used by: allocator-api2 0.2.21, anyhow 1.0.104, deku 0.15.1, deku_derive 0.15.1, dyn-clone 1.0.20, geoarrow-array 0.9.0, geoarrow-schema 0.9.0, geopackage 0.10.0, geopackage-core 0.10.2, geoparquet 0.9.0, itoa 1.0.18, libc 0.2.191, num_enum 0.7.6, num_enum_derive 0.7.6, paste 1.0.15, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, unicode-ident 1.0.27.
 
 ```text
 Apache License
@@ -6633,7 +6633,7 @@ SOFTWARE.
 
 ### licence-23f18e03dc49
 
-File(s): LICENSE-MIT. Used by: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.104, deku 0.15.1, deku_derive 0.15.1, dyn-clone 1.0.20, fastrand 2.5.0, itoa 1.0.18, linux-raw-sys 0.12.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, paste 1.0.15, pin-project-lite 0.2.17, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 1.3.1, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.5, rustversion 1.0.23, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, syn 1.0.109, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, unicode-ident 1.0.27, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wit-bindgen 0.57.1, zmij 1.0.23.
+File(s): LICENSE-MIT. Used by: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.104, deku 0.15.1, deku_derive 0.15.1, dyn-clone 1.0.20, fastrand 2.5.0, itoa 1.0.18, linux-raw-sys 0.12.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, paste 1.0.15, pin-project-lite 0.2.17, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 1.3.1, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustix 1.1.5, rustversion 1.0.23, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, syn 1.0.109, syn 2.0.119, syn 3.0.9, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, unicode-ident 1.0.27, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wit-bindgen 0.57.1, zmij 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
