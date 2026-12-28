@@ -1,8 +1,7 @@
 name: CI
 
 # Pull requests run the bounded pure-Rust checks. Main and manual runs also
-# build the full feature matrix and wheels. The full Linux job uses CLB's
-# self-hosted Slurm runners, and Windows and optional macOS use GitHub runners.
+# build the full feature matrix and wheels. Every job runs on a GitHub-hosted runner.
 on:
   push:
     branches: [main]
@@ -51,10 +50,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(inputs.include_macos && '["ubuntu-latest", "windows-latest", "macos-15"]' || '["ubuntu-latest", "windows-latest"]') }}
-        include:
-          - os: ubuntu-latest
-            self_hosted: '["self-hosted", "Linux", "X64", "clb-ci-linux"]'
-    runs-on: ${{ fromJSON(matrix.self_hosted || format('["{0}"]', matrix.os)) }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
