@@ -1,4 +1,4 @@
-use crate::exports::{contract::Contract, fail, Format, Result};
+use crate::exports::{Format, Result, contract::Contract, fail};
 #[allow(unused_imports)]
 use arrow_array::*;
 #[cfg(any(feature = "exports-geojson", feature = "exports-flatgeobuf"))]

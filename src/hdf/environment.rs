@@ -1,13 +1,13 @@
 //! Classification, terrain, sediment and ancillary stored-read qualification.
 use super::{
+    Identity, NumericValues, ReadOnlyHdfSession, Slice,
     encoding::map_error,
     families::{FamilyAttributes, FamilyDataset, FamilyInventory, ReadFamily},
     metadata::MetadataValue,
     stored::{self, StoredValues},
-    Identity, NumericValues, ReadOnlyHdfSession, Slice,
 };
 use crate::{
-    capability::error_to_capability, Capability, Error, ErrorKind, Result, UnsupportedCode,
+    Capability, Error, ErrorKind, Result, UnsupportedCode, capability::error_to_capability,
 };
 use std::collections::BTreeSet;
 pub(super) fn handles(f: ReadFamily) -> bool {
@@ -91,7 +91,7 @@ impl ReadOnlyHdfSession {
                 _ => {
                     return Err(corrupt(
                         "classification IDs require integer or byte bitfield storage",
-                    ))
+                    ));
                 }
             };
             stored::descriptor(self, "Names", max)?;
@@ -371,10 +371,10 @@ impl ReadOnlyHdfSession {
                 stored_location_ids: None,
                 time_of_extreme_row: None,
             };
-            if d.stored.capability.is_supported() {
-                if let Err(e) = self.environmental_qualify(family, &mut d, max) {
-                    d.stored.capability = error_to_capability(e)?;
-                }
+            if d.stored.capability.is_supported()
+                && let Err(e) = self.environmental_qualify(family, &mut d, max)
+            {
+                d.stored.capability = error_to_capability(e)?;
             }
             out.datasets.push(d);
         }
@@ -514,14 +514,13 @@ impl ReadOnlyHdfSession {
             self.environmental_polygons(root, max)?;
             d.domain = "region".into();
             d.role = "polygon_array".into();
-        } else if name == "Attributes" {
-            if let Some(root) = polygon_parent {
-                if self.has_dataset(&format!("{root}/Polygon Info"))? {
-                    self.environmental_polygons(root, max)?;
-                    d.domain = "region".into();
-                    d.role = "polygon_array".into();
-                }
-            }
+        } else if name == "Attributes"
+            && let Some(root) = polygon_parent
+            && self.has_dataset(&format!("{root}/Polygon Info"))?
+        {
+            self.environmental_polygons(root, max)?;
+            d.domain = "region".into();
+            d.role = "polygon_array".into();
         }
         if let Some((area, var)) = path
             .strip_prefix("Geometry/2D Flow Areas/")

@@ -18,13 +18,13 @@
 //! geometry HDF it belongs to. This module never chooses between the two layouts and never
 //! generates elevations: callers that hold both decide.
 use super::{
+    ByteOrder, NumericKind, NumericValues, ReadOnlyHdfSession, Slice,
     families::{FamilyDataset, FamilyInventory, ReadFamily},
     stored::{self, StoredDataset, StoredValues},
-    ByteOrder, NumericKind, NumericValues, ReadOnlyHdfSession, Slice,
 };
 use crate::{
-    capability::{absent_ok, error_to_capability},
     Capability, Error, ErrorKind, Reported, Result, UnsupportedCode,
+    capability::{absent_ok, error_to_capability},
 };
 
 /// Group holding one subgroup per 2D flow area in a geometry or plan HDF.
@@ -116,22 +116,18 @@ fn split(path: &str) -> Option<(&str, CornerElevationLayout)> {
     if let Some(rest) = path
         .strip_prefix(GEOMETRY_ROOT)
         .and_then(|r| r.strip_prefix('/'))
+        && let Some(mesh) = rest.strip_suffix(GEOMETRY_DATASET)
+        && let Some(mesh) = mesh.strip_suffix('/')
     {
-        if let Some(mesh) = rest.strip_suffix(GEOMETRY_DATASET) {
-            if let Some(mesh) = mesh.strip_suffix('/') {
-                return Some((mesh, CornerElevationLayout::Geometry));
-            }
-        }
+        return Some((mesh, CornerElevationLayout::Geometry));
     }
     if let Some(rest) = path
         .strip_prefix(CACHE_ROOT)
         .and_then(|r| r.strip_prefix('/'))
+        && let Some(mesh) = rest.strip_suffix(CACHE_DATASET)
+        && let Some(mesh) = mesh.strip_suffix('/')
     {
-        if let Some(mesh) = rest.strip_suffix(CACHE_DATASET) {
-            if let Some(mesh) = mesh.strip_suffix('/') {
-                return Some((mesh, CornerElevationLayout::MappingCache));
-            }
-        }
+        return Some((mesh, CornerElevationLayout::MappingCache));
     }
     None
 }
@@ -230,20 +226,20 @@ impl ReadOnlyHdfSession {
         };
         let (count, source) = match self.corner_coordinate_rows(mesh)? {
             Some((rows, coordinates)) => {
-                if let Some(e) = expected {
-                    if e != rows {
-                        return Err(corrupt(format!(
-                            "mesh {mesh:?} has {rows} corners in {CORNER_COORDINATES}, \
+                if let Some(e) = expected
+                    && e != rows
+                {
+                    return Err(corrupt(format!(
+                        "mesh {mesh:?} has {rows} corners in {CORNER_COORDINATES}, \
                              not the expected {e}"
-                        )));
-                    }
+                    )));
                 }
                 (rows, CornerCountSource::Coordinates { path: coordinates })
             }
             None if layout == CornerElevationLayout::Geometry => {
                 return Err(corrupt(format!(
                     "mesh {mesh:?} has {GEOMETRY_DATASET} but no {CORNER_COORDINATES}"
-                )))
+                )));
             }
             None => match expected {
                 Some(e) => (e, CornerCountSource::Caller),
@@ -252,7 +248,7 @@ impl ReadOnlyHdfSession {
                         UnsupportedCode::IdentityLayout,
                         "the corner count is not stored in this file; \
                          pass the mesh's corner count from its plan or geometry HDF",
-                    ))
+                    ));
                 }
             },
         };
@@ -365,7 +361,7 @@ impl ReadOnlyHdfSession {
                         UnsupportedCode::Schema,
                         c.reason().unwrap_or("unqualified corner elevations"),
                     ),
-                })
+                });
             }
         };
         let StoredValues::Numeric(a) = stored::read(self, &d, None, max_bytes)? else {

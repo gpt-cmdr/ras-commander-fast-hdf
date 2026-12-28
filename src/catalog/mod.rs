@@ -278,7 +278,7 @@ fn resolve_path(path: &Path) -> Result<(PathBuf, bool)> {
                             kind: CatalogErrorKind::AmbiguousPath,
                             path: path.into(),
                             message: "multiple case-insensitive path matches".into(),
-                        })
+                        });
                     }
                 }
             }
@@ -768,12 +768,12 @@ impl ProjectCatalog {
             }
         }
 
-        if let Some(current) = &current_plan {
-            if !plan_links.iter().any(|p| p.path == current.path) {
-                diagnostics.push(ProjectDiagnostic::CurrentPlanNotListed {
-                    declared: current.declared.clone(),
-                });
-            }
+        if let Some(current) = &current_plan
+            && !plan_links.iter().any(|p| p.path == current.path)
+        {
+            diagnostics.push(ProjectDiagnostic::CurrentPlanNotListed {
+                declared: current.declared.clone(),
+            });
         }
         let plans: Vec<PlanEntry> = plan_links
             .into_iter()

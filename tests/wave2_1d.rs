@@ -3,7 +3,7 @@
 //! structures compared bit-exactly with a frozen h5py manifest
 //! (`tests/fixtures/wave2_1d/oracle_wave2_1d.py`). Gate: `RAS_WAVE2_1D_ORACLE` = manifest path.
 use ras_commander_fast_hdf::hdf::xs_geometry::{
-    OneDLineFamily, XsGeometryField, XsGeometryValues, ONE_D_LINE_FAMILIES, XS_GEOMETRY_FIELDS,
+    ONE_D_LINE_FAMILIES, OneDLineFamily, XS_GEOMETRY_FIELDS, XsGeometryField, XsGeometryValues,
 };
 use ras_commander_fast_hdf::hdf::{NumericValues, ReadOnlyHdfSession};
 use ras_commander_fast_hdf::{Capability, ErrorKind, Reported};
@@ -621,8 +621,8 @@ fn wave2_one_d_summary_matches_h5py() {
 #[test]
 #[ignore = "requires RAS_WAVE2_1D_ORACLE (frozen h5py manifest of real HEC-RAS files)"]
 fn wave2_one_d_structures_match_h5py() {
-    use ras_commander_fast_hdf::hdf::structures_1d::{OneDGeometryGroup, ONE_D_STRUCTURE_KINDS};
     use ras_commander_fast_hdf::hdf::Slice;
+    use ras_commander_fast_hdf::hdf::structures_1d::{ONE_D_STRUCTURE_KINDS, OneDGeometryGroup};
     let j = manifest();
     for (c, s) in cases(&j) {
         let name = c["name"].as_str().unwrap();

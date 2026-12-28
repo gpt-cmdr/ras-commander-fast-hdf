@@ -2,8 +2,8 @@
 //! NULL (h5py `Empty`), scalar and zero-length simple dataspaces stay distinct in
 //! every typed reader. Synthetic h5py fixture: `generate_dataspace_fixture.py`.
 use ras_commander_fast_hdf::{
-    hdf::{metadata::MetadataValue, Dataspace, ReadOnlyHdfSession},
     Capability, ErrorKind, UnsupportedCode,
+    hdf::{Dataspace, ReadOnlyHdfSession, metadata::MetadataValue},
 };
 fn session() -> ReadOnlyHdfSession {
     ReadOnlyHdfSession::open(

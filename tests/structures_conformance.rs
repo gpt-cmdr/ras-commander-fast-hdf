@@ -1,8 +1,8 @@
 #![cfg(feature = "hdf")]
 //! Structure result families: env-gated real-file oracle comparison (h5py, bit-exact) and
 //! synthetic malformed fixtures (generator tests/fixtures/structures/make_fixtures.py).
-use ras_commander_fast_hdf::hdf::structures::{ColumnLabelSource, StructureFamilyKind as K};
 use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
+use ras_commander_fast_hdf::hdf::structures::{ColumnLabelSource, StructureFamilyKind as K};
 use ras_commander_fast_hdf::hdf::{NumericKind, NumericValues, ReadOnlyHdfSession, Slice};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;

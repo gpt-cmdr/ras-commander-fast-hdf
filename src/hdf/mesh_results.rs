@@ -1,6 +1,6 @@
 //! Stored Base Output mesh results. No hydraulic value is recomputed by the readers.
 use super::encoding::map_error;
-use super::metadata::{typed_attribute, MetadataValue, TypedAttribute};
+use super::metadata::{MetadataValue, TypedAttribute, typed_attribute};
 use super::{Identity, NumericArray, NumericKind, NumericValues, ReadOnlyHdfSession, Slice};
 use crate::capability::absent_ok;
 use crate::{Capability, Error, ErrorKind, Result, UnsupportedCode};
@@ -123,10 +123,10 @@ fn result_dimensions(d: &MeshResultVariable) -> Result<(u64, u64)> {
     match &d.capability {
         Capability::Supported => (),
         Capability::Unsupported { code, reason } => {
-            return Err(Error::unsupported(*code, reason.clone()))
+            return Err(Error::unsupported(*code, reason.clone()));
         }
         Capability::Corrupt { reason } => {
-            return Err(Error::new(ErrorKind::Corrupt, reason.clone()))
+            return Err(Error::new(ErrorKind::Corrupt, reason.clone()));
         }
         _ => return Err(schema("unavailable result")),
     }
@@ -708,7 +708,7 @@ impl ReadOnlyHdfSession {
                         return Err(Error::unsupported(
                             UnsupportedCode::Encoding,
                             "mesh Attributes Name requires proven fixed strings",
-                        ))
+                        ));
                     }
                 };
                 let counts: Vec<f64> = match &counts.value {
@@ -719,7 +719,7 @@ impl ReadOnlyHdfSession {
                         return Err(Error::unsupported(
                             UnsupportedCode::Encoding,
                             "mesh Attributes Cell Count requires a proven numeric column",
-                        ))
+                        ));
                     }
                 };
                 if names.len() != counts.len() {

@@ -108,10 +108,12 @@ fn real_mesh_0() {
                 count += 1;
             }
             // The public 5.0.7 eBFE mesh has no invalid cells: strict assembly succeeds too.
-            assert!(named
-                .topology
-                .assemble(GeometryPolicy::Strict, threads)
-                .is_ok());
+            assert!(
+                named
+                    .topology
+                    .assemble(GeometryPolicy::Strict, threads)
+                    .is_ok()
+            );
         }
         assert_eq!(count, 1872746);
         assert_eq!(

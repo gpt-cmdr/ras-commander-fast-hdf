@@ -18,7 +18,7 @@
 //! - a feature with no points (and no part, or only empty parts) has a null geometry, as
 //!   ras-commander gives for structures without a drawn centerline.
 //! - coordinates must be stored as two columns (X, Y); other widths are refused.
-use super::{geometry_field, refuse, wkb_line, wkb_polygon, ArrowLayer, LayerOptions};
+use super::{ArrowLayer, LayerOptions, geometry_field, refuse, wkb_line, wkb_polygon};
 use crate::hdf::metadata::{CompoundTable, MetadataValue};
 use crate::hdf::types::AttributeType;
 use crate::hdf::{NumericArray, NumericValues, ReadOnlyHdfSession};
@@ -82,7 +82,7 @@ fn xy(layer: &str, a: &NumericArray) -> Result<Vec<[f64; 2]>> {
             return Err(refuse(
                 UnsupportedCode::Encoding,
                 format!("{layer}: coordinates are not f32/f64"),
-            ))
+            ));
         }
     };
     Ok(flat.as_chunks::<2>().0.to_vec())
@@ -147,25 +147,25 @@ fn table_columns(
                 }
             }
             MetadataValue::Unsupported { code, reason } => {
-                return Err(refuse(*code, format!("{layer}/{}: {reason}", c.name)))
+                return Err(refuse(*code, format!("{layer}/{}: {reason}", c.name)));
             }
             MetadataValue::Corrupt { reason } => {
                 return Err(Error::new(
                     ErrorKind::Corrupt,
                     format!("{layer}/{}: {reason}", c.name),
-                ))
+                ));
             }
             MetadataValue::Bitfield(_) => {
                 return Err(refuse(
                     UnsupportedCode::Encoding,
                     format!("{layer}/{}: bitfield columns are not read as Arrow", c.name),
-                ))
+                ));
             }
             _ => {
                 return Err(Error::new(
                     ErrorKind::Corrupt,
                     format!("{layer}/{}: column length differs from the table", c.name),
-                ))
+                ));
             }
         };
         fields.push(field);

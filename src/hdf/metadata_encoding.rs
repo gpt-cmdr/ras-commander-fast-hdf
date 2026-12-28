@@ -229,10 +229,10 @@ pub(super) fn proof(b: &[u8]) -> Result<Proof> {
 }
 pub(super) fn decode(p: &Proof, raw: &[u8], count: u64) -> Result<super::MetadataValue> {
     use super::MetadataValue as V;
-    if p.width == 0 {
-        if let Kind::Unsupported(reason) = &p.kind {
-            return Ok(V::unsupported(UnsupportedCode::Encoding, reason.clone()));
-        }
+    if p.width == 0
+        && let Kind::Unsupported(reason) = &p.kind
+    {
+        return Ok(V::unsupported(UnsupportedCode::Encoding, reason.clone()));
     }
     let count = usize::try_from(count).map_err(|_| corrupt("metadata count exceeds usize"))?;
     if p.width == 0 || count.checked_mul(p.width) != Some(raw.len()) {
@@ -310,7 +310,7 @@ pub(super) fn decode(p: &Proof, raw: &[u8], count: u64) -> Result<super::Metadat
                 return Ok(V::unsupported(
                     UnsupportedCode::Encoding,
                     "nested compound metadata",
-                ))
+                ));
             }
         }
     }

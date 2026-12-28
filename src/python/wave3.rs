@@ -4,17 +4,17 @@
 //! membership, Location-domain qualification and refusals; this module only converts.
 //! Numeric values keep their stored dtype, compounds keep exact raw bytes, bitfields
 //! keep exact bytes, and strings are the engine's decoded fixed text.
+use crate::Reported;
+use crate::hdf::Slice;
 use crate::hdf::corner_elevations::{CornerCountSource, CornerElevationLayout, CornerElevations};
 use crate::hdf::environment::{ClassId, ClassificationCatalogue};
 use crate::hdf::families::{
-    FamilyDataset, FamilyInventory, OutputBlock, ReadFamily, READ_FAMILIES,
+    FamilyDataset, FamilyInventory, OutputBlock, READ_FAMILIES, ReadFamily,
 };
 use crate::hdf::reference_points::ReferencePointGeometry;
 use crate::hdf::stored::{StoredDataset, StoredValues};
-use crate::hdf::Slice;
 use crate::python::domain::{capability, identities, identity, typed_attribute_dict};
 use crate::python::fim::{compound, slice};
-use crate::Reported;
 use pyo3::{
     exceptions::PyValueError,
     prelude::*,
@@ -295,7 +295,7 @@ fn mesh_corner_elevations<'py>(
             _ => {
                 return Err(PyValueError::new_err(
                     "layout must be 'geometry' or 'mapping_cache'",
-                ))
+                ));
             }
         };
         let r: Reported<CornerElevations> = path.run(py, |engine_session| {

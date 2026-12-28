@@ -1,6 +1,6 @@
 //! Supplemental single-session public-API attribution, without engine edits.
 use ras_commander_fast_hdf::hdf::{
-    lines::GEOMETRY_FAMILIES, structures::StructureFamilyKind, ReadOnlyHdfSession,
+    ReadOnlyHdfSession, lines::GEOMETRY_FAMILIES, structures::StructureFamilyKind,
 };
 use serde_json::json;
 use std::{io::Write, time::Instant};

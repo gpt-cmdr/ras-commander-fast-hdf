@@ -1,11 +1,11 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{
-        families::{ReadFamily, READ_FAMILIES},
-        stored::StoredValues,
-        NumericValues, ReadOnlyHdfSession, Slice,
-    },
     Capability, ErrorKind, UnsupportedCode,
+    hdf::{
+        NumericValues, ReadOnlyHdfSession, Slice,
+        families::{READ_FAMILIES, ReadFamily},
+        stored::StoredValues,
+    },
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -62,10 +62,11 @@ fn check_attrs(actual: &[ras_commander_fast_hdf::hdf::metadata::TypedAttribute],
         let v = match &a.value {
             MetadataValue::Signed(v) => serde_json::json!(v),
             MetadataValue::Unsigned(v) => serde_json::json!(v),
-            MetadataValue::Float(v) => serde_json::json!(v
-                .iter()
-                .map(|v| format!("{:016x}", v.to_bits()))
-                .collect::<Vec<_>>()),
+            MetadataValue::Float(v) => serde_json::json!(
+                v.iter()
+                    .map(|v| format!("{:016x}", v.to_bits()))
+                    .collect::<Vec<_>>()
+            ),
             MetadataValue::Strings(v) => serde_json::json!(v),
             _ => panic!("expected qualified attribute {}: {:?}", a.name, a.value),
         };
@@ -150,10 +151,11 @@ fn reference_points_match_real_h5py_geometry_series_and_identities() {
         let s = ReadOnlyHdfSession::open(&path).unwrap();
         let reported = s.reference_point_geometry(64 << 20).unwrap();
         let g = reported.value().unwrap();
-        assert!(s
-            .geometry_family_capability(GeometryFamily::ReferencePoints, 64 << 20)
-            .unwrap()
-            .is_supported());
+        assert!(
+            s.geometry_family_capability(GeometryFamily::ReferencePoints, 64 << 20)
+                .unwrap()
+                .is_supported()
+        );
         check_read(
             StoredValues::Compound(g.attributes.clone()),
             &c["geometry"]["attributes"],
@@ -209,15 +211,16 @@ fn reference_points_match_real_h5py_geometry_series_and_identities() {
             assert!(matches!(inv.capability, Capability::Unavailable { .. }));
         } else {
             assert!(inv.capability.is_supported());
-            assert!(s
-                .plan_capabilities(64 << 20)
-                .unwrap()
-                .families
-                .iter()
-                .find(|f| f.family == ResultFamily::ReferencePoints)
-                .unwrap()
-                .status
-                .is_supported());
+            assert!(
+                s.plan_capabilities(64 << 20)
+                    .unwrap()
+                    .families
+                    .iter()
+                    .find(|f| f.family == ResultFamily::ReferencePoints)
+                    .unwrap()
+                    .status
+                    .is_supported()
+            );
         }
         if c["direction_present"] == true {
             let evidence = &c["direction_evidence"];
@@ -411,15 +414,16 @@ fn malformed_point_layouts_are_isolated_and_never_relabelled() {
             assert_eq!(e.kind, ErrorKind::Corrupt, "{name}");
         }
         if matches!(name, "bad_cells.h5" | "bad_areas.h5" | "bad_units.h5") {
-            assert!(s
-                .read_family_dataset(
+            assert!(
+                s.read_family_dataset(
                     ReadFamily::ReferencePoints,
                     &format!("{ROOT}/Water Surface"),
                     None,
                     1 << 20,
                     1 << 20
                 )
-                .is_ok());
+                .is_ok()
+            );
         }
     }
     let s = local("unknown_variable.h5");

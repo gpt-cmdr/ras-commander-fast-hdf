@@ -1,7 +1,7 @@
 //! Exact stored mesh arrays. Selection is on axis zero, including stored ghost rows.
 use super::{
-    metadata::CompoundTable, NumericArray, NumericCapability, NumericKind, ReadOnlyHdfSession,
-    Slice,
+    NumericArray, NumericCapability, NumericKind, ReadOnlyHdfSession, Slice,
+    metadata::CompoundTable,
 };
 use crate::{Capability, Error, ErrorKind, Reported, Result, UnsupportedCode};
 

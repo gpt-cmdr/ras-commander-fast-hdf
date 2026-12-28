@@ -1,12 +1,12 @@
 //! Stored reference-point geometry and qualified 7.0.1 Base/DSS series, and the exact
 //! geometry identities of reference-line result columns.
 use super::{
+    Identity, NumericArray, NumericValues, ReadOnlyHdfSession,
     encoding::map_error,
     families::FamilyDataset,
-    mesh_geometry::{exact_compound, selected, ExactCompound},
+    mesh_geometry::{ExactCompound, exact_compound, selected},
     metadata::MetadataValue,
     stored::{self, StoredValues},
-    Identity, NumericArray, NumericValues, ReadOnlyHdfSession,
 };
 use crate::{Error, ErrorKind, Reported, Result, UnsupportedCode};
 #[derive(Debug, Clone, PartialEq, Eq)]

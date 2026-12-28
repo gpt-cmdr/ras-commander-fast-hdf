@@ -1,6 +1,6 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::hdf::{
-    mesh_geometry::MESH_GEOMETRY_FIELDS, NumericValues, ReadOnlyHdfSession, Slice,
+    NumericValues, ReadOnlyHdfSession, Slice, mesh_geometry::MESH_GEOMETRY_FIELDS,
 };
 use sha2::{Digest, Sha256};
 
@@ -100,18 +100,20 @@ fn real_mesh_geometry_matches_h5py() {
                         .collect();
                     assert_eq!(hex, e["hex"], "{path}:{ds}:{label}");
                 }
-                assert!(s
-                    .read_mesh_geometry(&m.mesh_name, field, None, limit, 0)
-                    .is_err());
-                assert!(s
-                    .read_mesh_geometry(
+                assert!(
+                    s.read_mesh_geometry(&m.mesh_name, field, None, limit, 0)
+                        .is_err()
+                );
+                assert!(
+                    s.read_mesh_geometry(
                         &m.mesh_name,
                         field,
                         Some(Slice::new(0, desc.shape[0] + 1, 1)),
                         limit,
                         limit
                     )
-                    .is_err());
+                    .is_err()
+                );
                 eprintln!("PASS {path}:{ds}");
             }
         }
@@ -148,11 +150,12 @@ fn real_mesh_geometry_matches_h5py() {
             );
         }
         for mesh in &meshes {
-            assert!(s
-                .compare_mesh_identity(&s, &mesh.mesh_name, limit, 2 * 1024 * 1024)
-                .unwrap()
-                .first_mismatch
-                .is_none());
+            assert!(
+                s.compare_mesh_identity(&s, &mesh.mesh_name, limit, 2 * 1024 * 1024)
+                    .unwrap()
+                    .first_mismatch
+                    .is_none()
+            );
         }
         let small = s.layer_inventory(64).unwrap();
         assert!(
@@ -168,9 +171,11 @@ fn real_mesh_geometry_matches_h5py() {
                 .count(),
             meshes.len() * MESH_GEOMETRY_FIELDS.len()
         );
-        assert!(layers
-            .iter()
-            .any(|l| l.family == "results" && l.name == "structures"));
+        assert!(
+            layers
+                .iter()
+                .any(|l| l.family == "results" && l.name == "structures")
+        );
         assert_eq!(layers.iter().filter(|l| l.family == "geometry").count(), 6);
         eprintln!(
             "PASS identity and {} layer descriptors: {path}",
@@ -234,11 +239,12 @@ fn identity_first_mismatch_and_malformed_geometry() {
         assert_eq!(mismatch.kind, kind);
         assert_eq!(mismatch.element, element);
     }
-    assert!(base
-        .compare_mesh_identity(&base, "A", max, 24)
-        .unwrap()
-        .first_mismatch
-        .is_none());
+    assert!(
+        base.compare_mesh_identity(&base, "A", max, 24)
+            .unwrap()
+            .first_mismatch
+            .is_none()
+    );
     let err = base.compare_mesh_identity(&base, "A", max, 0).unwrap_err();
     assert_eq!(err.code, Some(UnsupportedCode::ResourceLimit));
     for name in ["bad_offsets", "bad_shape", "wrong_object"] {
@@ -291,15 +297,16 @@ fn identity_first_mismatch_and_malformed_geometry() {
         )
         .unwrap();
     assert_eq!(empty.shape, [0, 2]);
-    assert!(base
-        .read_mesh_geometry(
+    assert!(
+        base.read_mesh_geometry(
             "A",
             MeshGeometryField::CellCenters,
             Some(Slice::new(0, 3, 0)),
             max,
             max
         )
-        .is_err());
+        .is_err()
+    );
     assert_eq!(
         base.read_mesh_geometry("A", MeshGeometryField::FacePoints, None, max, max)
             .unwrap_err()
@@ -311,7 +318,7 @@ fn identity_first_mismatch_and_malformed_geometry() {
 #[test]
 #[ignore = "RAS_WAVE8_LAYERS_ORACLE points to read-only h5py frozen manifest"]
 fn real_line_polygon_families_match_h5py() {
-    use ras_commander_fast_hdf::hdf::lines::{GeometryFamily, GEOMETRY_FAMILIES};
+    use ras_commander_fast_hdf::hdf::lines::{GEOMETRY_FAMILIES, GeometryFamily};
     let oracle: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(std::env::var("RAS_WAVE8_LAYERS_ORACLE").unwrap()).unwrap(),
     )

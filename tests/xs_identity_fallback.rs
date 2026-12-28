@@ -4,7 +4,7 @@
 //! tests/fixtures/xs_identity_fallback/make_fixtures.py, SHA256 manifest).
 use ras_commander_fast_hdf::hdf::xs1d::{FamilyStatus, ResultFamily, XsVariable};
 use ras_commander_fast_hdf::hdf::{
-    NumericArray, NumericValues, ReadOnlyHdfSession, ResultMode, Slice, DEFAULT_MAX_BYTES,
+    DEFAULT_MAX_BYTES, NumericArray, NumericValues, ReadOnlyHdfSession, ResultMode, Slice,
 };
 use ras_commander_fast_hdf::{Capability, Error, ErrorKind, UnsupportedCode};
 use sha2::{Digest, Sha256};

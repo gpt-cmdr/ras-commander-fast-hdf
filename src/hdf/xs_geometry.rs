@@ -7,9 +7,9 @@
 //! Nothing is recomputed: stored values keep their stored numeric type, Info rows keep their
 //! stored integers, compounds keep their raw bytes. Absent objects are Unavailable, unproven
 //! layouts Unsupported, contradictory storage Corrupt.
-use super::mesh_geometry::{exact_compound, selected, ExactCompound};
+use super::mesh_geometry::{ExactCompound, exact_compound, selected};
 use super::metadata::{
-    typed_attribute, CompoundColumn, CompoundTable, MetadataValue, TypedAttribute,
+    CompoundColumn, CompoundTable, MetadataValue, TypedAttribute, typed_attribute,
 };
 use super::structures::ColumnLabel;
 use super::xs1d::CrossSectionGeometry;
@@ -357,7 +357,7 @@ pub(super) fn integers(a: &NumericArray) -> Result<Vec<i64>> {
             return Err(unsupported(
                 UnsupportedCode::Encoding,
                 "index table requires proven integer storage",
-            ))
+            ));
         }
     })
 }
@@ -826,10 +826,10 @@ impl ReadOnlyHdfSession {
         match &d.capability {
             Capability::Supported => {}
             Capability::Unavailable { reason } => {
-                return Err(Error::new(ErrorKind::NotFound, reason.clone()))
+                return Err(Error::new(ErrorKind::NotFound, reason.clone()));
             }
             Capability::Unsupported { code, reason } => {
-                return Err(unsupported(*code, reason.clone()))
+                return Err(unsupported(*code, reason.clone()));
             }
             c => return Err(corrupt(c.reason().unwrap_or("invalid cross-section field"))),
         }
@@ -983,10 +983,10 @@ impl ReadOnlyHdfSession {
                 "line coordinates must be f32/f64",
             ));
         }
-        if let Some(a) = &attributes {
-            if a.table.shape != [info.shape[0]] {
-                return Err(corrupt("Attributes and Info row counts differ"));
-            }
+        if let Some(a) = &attributes
+            && a.table.shape != [info.shape[0]]
+        {
+            return Err(corrupt("Attributes and Info row counts differ"));
         }
         let iv = integers(&info)?;
         let pv = integers(&parts)?;

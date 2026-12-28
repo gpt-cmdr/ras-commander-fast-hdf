@@ -10,16 +10,16 @@
 //! converted and no geometry is built. Geometry arrays of the same groups remain literal
 //! generic-reader data and are not part of this family.
 use super::{
+    AttributeType, ByteOrder, Identity, ReadOnlyHdfSession, Slice, StringCharset,
     encoding::map_error,
     families::{FamilyAttributes, FamilyDataset, FamilyInventory, ReadFamily},
     metadata::MetadataValue,
     metadata_proof::{self as proof, Proof},
     stored::{self, StoredValues},
-    AttributeType, ByteOrder, Identity, ReadOnlyHdfSession, Slice, StringCharset,
 };
 use crate::{
-    capability::{absent_ok, error_to_capability},
     Capability, Error, ErrorKind, Result, UnsupportedCode,
+    capability::{absent_ok, error_to_capability},
 };
 
 pub(super) const ROOT: &str = "Modifications";
@@ -36,7 +36,7 @@ enum Member {
     /// Unsigned 1-byte integer.
     U1,
 }
-use Member::{Text, F4, U1};
+use Member::{F4, Text, U1};
 
 /// One observed table layout and the sibling dataset whose rows it describes.
 struct Layout {
@@ -318,7 +318,7 @@ impl ReadOnlyHdfSession {
             _ => {
                 return Err(unsupported(
                     "terrain modification Type is not proven scalar text",
-                ))
+                ));
             }
         };
         let candidates = layouts_for_type(&kind).ok_or_else(|| {
@@ -378,7 +378,7 @@ fn select_layout(p: &Proof, candidates: &[&'static Layout]) -> Result<&'static L
         _ => {
             return Err(unsupported(
                 "terrain modification Attributes is not a compound",
-            ))
+            ));
         }
     };
     let layout = candidates

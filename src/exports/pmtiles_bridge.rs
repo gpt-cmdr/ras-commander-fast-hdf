@@ -1,9 +1,9 @@
 //! Checked Arrow/WKB rendering boundary. Tiling belongs entirely to freestiler.
 //! A bundle contains tiles.pmtiles, identities.arrow and manifest.json. Reusing
 //! a prior bundle preserves its IDs; new identities append in sorted order.
-use crate::exports::{contract::Contract, fail, Error, Result};
+use crate::exports::{Error, Result, contract::Contract, fail};
 use crate::freestiler_core::{
-    engine::{generate_pmtiles, SilentReporter, TileConfig},
+    engine::{SilentReporter, TileConfig, generate_pmtiles},
     geo::CoordsIter,
     geo_types::Geometry as GeoGeometry,
     pmtiles_writer::TileFormat,
@@ -15,7 +15,7 @@ use arrow_array::{
 };
 use arrow_ipc::{reader::FileReader, writer::FileWriter};
 use arrow_schema::{DataType, Field, Schema, SchemaRef, TimeUnit};
-use geozero::{wkb::Wkb, ToGeo};
+use geozero::{ToGeo, wkb::Wkb};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -257,7 +257,7 @@ where
                     "PMTiles rejects field {} ({}) without an explicit supported conversion",
                     field.name(),
                     field.data_type()
-                )))
+                )));
             }
         };
         prop_names.push(field.name().clone());
@@ -513,13 +513,15 @@ mod tests {
         )
         .unwrap();
         for late in [Err(fail("producer cancelled")), Ok(a.clone()), Ok(changed)] {
-            assert!(export_batches(
-                a.schema(),
-                vec![Ok(a.clone()), late],
-                &temp.path().join("out"),
-                &opts()
-            )
-            .is_err());
+            assert!(
+                export_batches(
+                    a.schema(),
+                    vec![Ok(a.clone()), late],
+                    &temp.path().join("out"),
+                    &opts()
+                )
+                .is_err()
+            );
             assert_eq!(temp.path().read_dir().unwrap().count(), 0);
         }
     }
@@ -588,13 +590,15 @@ mod tests {
         let lock = temp.path().join(".out.pmtiles.lock");
         std::fs::write(&lock, b"other worker").unwrap();
         let a = batch("a", 0);
-        assert!(export_batches(
-            a.schema(),
-            [Ok(a.clone())],
-            &temp.path().join("out"),
-            &opts()
-        )
-        .is_err());
+        assert!(
+            export_batches(
+                a.schema(),
+                [Ok(a.clone())],
+                &temp.path().join("out"),
+                &opts()
+            )
+            .is_err()
+        );
         assert_eq!(std::fs::read(lock).unwrap(), b"other worker");
         assert_eq!(temp.path().read_dir().unwrap().count(), 1);
     }

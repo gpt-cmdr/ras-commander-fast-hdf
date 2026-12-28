@@ -1,5 +1,5 @@
 //! Contract v1: XY OGC WKB + nullable typed Arrow fields; no implicit CRS defaults.
-use crate::exports::{fail, Result};
+use crate::exports::{Result, fail};
 use arrow_array::{Array, BinaryArray, Int64Array, RecordBatch, StringArray};
 use arrow_schema::{DataType, SchemaRef, TimeUnit};
 use serde::{Deserialize, Serialize};

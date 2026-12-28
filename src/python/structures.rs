@@ -1,9 +1,9 @@
 //! Typed structure conversion; all identity/layout decisions remain in the engine.
+use crate::Capability;
 use crate::hdf::structures::{
     ColumnLabelSource as S, ColumnLabels as C, StructureFamilyKind as K, StructureSeries,
 };
 use crate::hdf::{ReadOnlyHdfSession, Slice};
-use crate::Capability;
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 use std::path::PathBuf;
 macro_rules! dict { ($py:expr, $($k:expr => $v:expr),* $(,)?) => {{ let d=PyDict::new($py); $(d.set_item($k,$v)?;)* d }}; }

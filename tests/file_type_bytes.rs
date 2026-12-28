@@ -2,9 +2,9 @@
 //! `hec_ras_file_type_of_bytes` is `from_bytes` then `hec_ras_file_type`, on every committed
 //! HDF5 fixture and on the placements a prefix does not hold (`tests/fixtures/file_type`,
 //! generator `tests/generate_file_type_fixtures.py`).
-use ras_commander_fast_hdf::hdf::metadata::StoredFileType;
-use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
 use ras_commander_fast_hdf::Result;
+use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
+use ras_commander_fast_hdf::hdf::metadata::StoredFileType;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 

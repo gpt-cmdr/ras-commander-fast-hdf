@@ -15,9 +15,9 @@ pub mod fixed_width;
 pub mod geometry;
 
 pub use document::{EncodingReport, KeyLine, LineSpan, Newline, TextDocument};
-pub use edit::{apply_batch, write_atomic, AppliedSpan, Edit, EditBatch, EditResult};
+pub use edit::{AppliedSpan, Edit, EditBatch, EditResult, apply_batch, write_atomic};
 pub use error::{Diagnostic, Severity, TextError};
 pub use geometry::{
-    CountedBlock, GeometryIndex, NodeRecord, ReachRecord, Section, SectionKind, BLOCK_SPECS,
-    MAX_MANNINGS_N_BLOCKS, MAX_XS_POINTS,
+    BLOCK_SPECS, CountedBlock, GeometryIndex, MAX_MANNINGS_N_BLOCKS, MAX_XS_POINTS, NodeRecord,
+    ReachRecord, Section, SectionKind,
 };

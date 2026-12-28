@@ -655,10 +655,10 @@ impl FinalManningsModel {
             for (row, class) in out_classes.iter_mut().enumerate() {
                 let u = ascii_upper(&class.name)?;
                 let mut v = f32::NAN;
-                if class.name == "NoData" {
-                    if let Some(e) = dict.iter().find(|d| d.0.is_empty()) {
-                        v = e.1;
-                    }
+                if class.name == "NoData"
+                    && let Some(e) = dict.iter().find(|d| d.0.is_empty())
+                {
+                    v = e.1;
                 }
                 if let Some(e) = dict.iter().find(|d| d.0 == u) {
                     v = e.1;
@@ -871,13 +871,13 @@ impl FinalManningsModel {
                 "tile row out of range",
             ));
         }
-        if let Some(w) = classes {
-            if w.data.len() != w.height.saturating_mul(w.width) {
-                return Err(Error::new(
-                    ErrorKind::InvalidRequest,
-                    "class window size does not match its shape",
-                ));
-            }
+        if let Some(w) = classes
+            && w.data.len() != w.height.saturating_mul(w.width)
+        {
+            return Err(Error::new(
+                ErrorKind::InvalidRequest,
+                "class window size does not match its shape",
+            ));
         }
         let first = tile_row * TILE;
         let nrows = TILE.min(grid.rows - first);
@@ -1076,11 +1076,7 @@ impl<'a> PolyRef<'a> {
     fn next(&self, i: usize) -> usize {
         let n = self.p.len();
         if self.closed {
-            if i + 1 == n {
-                1
-            } else {
-                i + 1
-            }
+            if i + 1 == n { 1 } else { i + 1 }
         } else {
             (i + 1) % n
         }
@@ -1088,11 +1084,7 @@ impl<'a> PolyRef<'a> {
     fn prev(&self, i: usize) -> usize {
         let n = self.p.len();
         if self.closed {
-            if i == 0 {
-                n - 2
-            } else {
-                i - 1
-            }
+            if i == 0 { n - 2 } else { i - 1 }
         } else {
             (n + i - 1) % n
         }
@@ -1250,21 +1242,13 @@ fn scanline(g: &Ras, poly: &PolyRef<'_>, mut fill: impl FnMut(usize, usize, usiz
                 0
             } else {
                 let c = g.col(a);
-                if a > g.ccx(c) {
-                    c + 1
-                } else {
-                    c
-                }
+                if a > g.ccx(c) { c + 1 } else { c }
             };
             let c1 = if b >= g.max_x {
                 g.cols as i64 - 1
             } else {
                 let c = g.col(b);
-                if b < g.ccx(c) {
-                    c - 1
-                } else {
-                    c
-                }
+                if b < g.ccx(c) { c - 1 } else { c }
             };
             let c0 = c0.max(0);
             let c1 = c1.min(g.cols as i64 - 1);
@@ -1463,11 +1447,13 @@ mod tests {
             data: &win[..w],
             ..cw
         };
-        assert!(m
-            .render_tile_row(&g, 0, Some(&short), TileCorner::RasMapper)
-            .is_err());
-        assert!(m
-            .render_tile_row(&g, 5, Some(&cw), TileCorner::RasMapper)
-            .is_err());
+        assert!(
+            m.render_tile_row(&g, 0, Some(&short), TileCorner::RasMapper)
+                .is_err()
+        );
+        assert!(
+            m.render_tile_row(&g, 5, Some(&cw), TileCorner::RasMapper)
+                .is_err()
+        );
     }
 }

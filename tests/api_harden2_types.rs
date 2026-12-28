@@ -1,7 +1,7 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{AttributeType, ByteOrder, ReadOnlyHdfSession, StringCharset, StringPadding, TypeClass},
     Capability, UnsupportedCode,
+    hdf::{AttributeType, ByteOrder, ReadOnlyHdfSession, StringCharset, StringPadding, TypeClass},
 };
 #[test]
 fn shared_outcome_contract() {

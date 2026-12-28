@@ -129,7 +129,7 @@ pub(crate) fn segment_contact(p: Segment, q: Segment) -> Option<Contact> {
 mod tests {
     use super::*;
     use geo::kernels::{Kernel, Orientation as GeoOrientation, RobustKernel};
-    use geo::line_intersection::{line_intersection, LineIntersection};
+    use geo::line_intersection::{LineIntersection, line_intersection};
 
     fn geo_orient(p: Point, q: Point, r: Point) -> Orientation {
         match RobustKernel::orient2d(p.into(), q.into(), r.into()) {

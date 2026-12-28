@@ -1,8 +1,8 @@
 //! Bounded owned envelopes used by domain inventories; no datatype coercion.
 use super::{
-    encoding::map_error,
-    metadata::{typed_attribute, TypedAttribute},
     Identity, NumericArray, NumericKind, NumericValues, ReadOnlyHdfSession, Slice,
+    encoding::map_error,
+    metadata::{TypedAttribute, typed_attribute},
 };
 use crate::{Capability, Error, ErrorKind, Result, UnsupportedCode};
 

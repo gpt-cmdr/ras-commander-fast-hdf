@@ -1,9 +1,9 @@
 //! Layer-catalogue entries for the 1D families (API 7). Each family delegates to its
 //! qualified reader; non-host failures stay per-layer capabilities, host errors propagate.
-use super::layers::{layer, LayerDescriptor, LayerField};
+use super::layers::{LayerDescriptor, LayerField, layer};
 use super::one_d_summary::OneDElementDomain;
 use super::structures_1d::OneDGeometryGroup;
-use super::xs_geometry::{OneDLineFamily, ONE_D_LINE_FAMILIES};
+use super::xs_geometry::{ONE_D_LINE_FAMILIES, OneDLineFamily};
 use super::xs_results::XsResultDomain;
 use super::{Identity, ReadOnlyHdfSession, ResultMode};
 use crate::{Capability, Error, ErrorKind, Result};

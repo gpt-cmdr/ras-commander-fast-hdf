@@ -1,5 +1,5 @@
 //! Ignored local release attribution; never registered as a Python API.
-use crate::hdf::{ReadOnlyHdfSession, DEFAULT_MAX_BYTES};
+use crate::hdf::{DEFAULT_MAX_BYTES, ReadOnlyHdfSession};
 use pyo3::prelude::*;
 use std::{path::Path, time::Instant};
 #[test]

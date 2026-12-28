@@ -1,7 +1,7 @@
 //! Driver-neutral layer catalogue. Capabilities describe reads, not successful computation.
 use super::{
-    lines::GEOMETRY_FAMILIES, mesh_geometry::MeshGeometryField, Identity, NumericKind,
-    ReadOnlyHdfSession,
+    Identity, NumericKind, ReadOnlyHdfSession, lines::GEOMETRY_FAMILIES,
+    mesh_geometry::MeshGeometryField,
 };
 use crate::{Capability, Result};
 

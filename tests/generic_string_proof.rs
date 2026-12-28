@@ -8,8 +8,8 @@
 //! padding/charset flags. Fixtures: `tests/generate_generic_string_fixtures.py`.
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{families::ReadFamily, ReadOnlyHdfSession},
     ErrorKind, UnsupportedCode,
+    hdf::{ReadOnlyHdfSession, families::ReadFamily},
 };
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;

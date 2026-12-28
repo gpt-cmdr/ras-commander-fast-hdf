@@ -5,8 +5,8 @@
 //! without the pack schema reports `Unavailable`. Fixture:
 //! `generate_external_links_fixture.py`.
 use ras_commander_fast_hdf::{
-    hdf::{NumericValues, ReadOnlyHdfSession, DEFAULT_MAX_BYTES},
     ErrorKind, UnsupportedCode,
+    hdf::{DEFAULT_MAX_BYTES, NumericValues, ReadOnlyHdfSession},
 };
 use std::path::{Path, PathBuf};
 

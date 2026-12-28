@@ -3,11 +3,11 @@
 use super::metadata::TypedAttribute;
 use super::structures::ColumnLabel;
 use super::units::DatasetUnits;
-use super::xs1d::{STEADY, UNSTEADY};
 use super::xs_geometry::{
     budget, concat, corrupt, dataset_typed_attributes, declared_labels, invalid, take_rows,
     unsupported, width,
 };
+use super::xs1d::{STEADY, UNSTEADY};
 use super::{
     Identity, NumericArray, NumericKind, NumericValues, ReadOnlyHdfSession, ResultMode, Slice,
 };
@@ -301,7 +301,7 @@ impl ReadOnlyHdfSession {
         match &d.capability {
             Capability::Supported => {}
             Capability::Unsupported { code, reason } => {
-                return Err(unsupported(*code, reason.clone()))
+                return Err(unsupported(*code, reason.clone()));
             }
             c => return Err(corrupt(c.reason().unwrap_or("invalid XS result"))),
         }

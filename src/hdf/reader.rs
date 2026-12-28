@@ -70,11 +70,11 @@
 //! file's header at the same address.
 use super::decode_budget::{DecodeBudget, Reservation};
 use super::external_links::{
-    storage_id, FileEntry, OpenTemplate, RefusingExternalLinkResolver, Registry,
-    SessionExternalLinkResolver,
+    FileEntry, OpenTemplate, RefusingExternalLinkResolver, Registry, SessionExternalLinkResolver,
+    storage_id,
 };
-use h5::messages::layout::DataLayout;
 use h5::messages::HdfMessage;
+use h5::messages::layout::DataLayout;
 use hdf5_reader as h5;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -439,10 +439,10 @@ impl File {
             {
                 return Ok(Some(Refusal::UnqualifiedSzip));
             }
-            if let Some((_, earlier)) = pipeline.filters.split_last() {
-                if let Some(f) = earlier.iter().find(|f| !bounded_filter(f.id)) {
-                    return Ok(Some(Refusal::UnboundedFilter(f.id)));
-                }
+            if let Some((_, earlier)) = pipeline.filters.split_last()
+                && let Some(f) = earlier.iter().find(|f| !bounded_filter(f.id))
+            {
+                return Ok(Some(Refusal::UnboundedFilter(f.id)));
             }
         }
         Ok(None)

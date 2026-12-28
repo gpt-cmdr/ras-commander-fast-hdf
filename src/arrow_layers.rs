@@ -11,7 +11,7 @@
 //! The conditions under which ras-commander itself would leave its native path (and so might
 //! return different geometry) are refusals here too.
 use crate::hdf::metadata::MetadataValue;
-use crate::hdf::{NumericValues, ReadOnlyHdfSession, DEFAULT_MAX_BYTES, DEFAULT_READ_MAX_BYTES};
+use crate::hdf::{DEFAULT_MAX_BYTES, DEFAULT_READ_MAX_BYTES, NumericValues, ReadOnlyHdfSession};
 use crate::mesh::{GeometryPolicy, OmissionKind};
 use crate::{Error, ErrorKind, Result, UnsupportedCode};
 use arrow_array::builder::{BinaryBuilder, StringBuilder};
@@ -211,7 +211,10 @@ pub const FIELD_ALIASES: &[FieldAlias] = &[
 ];
 
 /// The aliases `consumer` uses for the fields of its layer `layer`.
-pub fn field_aliases(consumer: &str, layer: &str) -> impl Iterator<Item = &'static FieldAlias> {
+pub fn field_aliases(
+    consumer: &str,
+    layer: &str,
+) -> impl Iterator<Item = &'static FieldAlias> + use<> {
     let (consumer, layer) = (consumer.to_owned(), layer.to_owned());
     FIELD_ALIASES
         .iter()
@@ -570,7 +573,9 @@ impl ReadOnlyHdfSession {
             {
                 return Err(refuse(
                     UnsupportedCode::Schema,
-                    format!("mesh name {n:?} is empty, duplicated, not one group component or not plain text"),
+                    format!(
+                        "mesh name {n:?} is empty, duplicated, not one group component or not plain text"
+                    ),
                 ));
             }
         }
@@ -611,7 +616,9 @@ impl ReadOnlyHdfSession {
             if !needed.iter().all(|n| present.contains(*n)) {
                 return Err(refuse(
                     UnsupportedCode::Schema,
-                    format!("{mesh}: incomplete mesh topology (ras-commander uses its Python polygonizer)"),
+                    format!(
+                        "{mesh}: incomplete mesh topology (ras-commander uses its Python polygonizer)"
+                    ),
                 ));
             }
             let named = self.read_topology_bounded(&mesh, options.max_bytes)?;
@@ -625,7 +632,10 @@ impl ReadOnlyHdfSession {
             {
                 return Err(refuse(
                     UnsupportedCode::NotImplemented,
-                    format!("{mesh}: cell {} omitted as invalid geometry ({}); ras-commander's Python polygonizer is not reproduced", d.cell_id, d.reason),
+                    format!(
+                        "{mesh}: cell {} omitted as invalid geometry ({}); ras-commander's Python polygonizer is not reproduced",
+                        d.cell_id, d.reason
+                    ),
                 ));
             }
             omitted.extend(packed.diagnostics.iter().map(|d| (mesh.clone(), d.clone())));
@@ -787,7 +797,7 @@ impl ReadOnlyHdfSession {
                 return Err(refuse(
                     UnsupportedCode::Encoding,
                     "Simulation Start Time is not one string",
-                ))
+                ));
             }
         };
         let b = text.as_bytes();
@@ -870,7 +880,10 @@ impl ReadOnlyHdfSession {
             if (face && !engine_face) || (!face && !engine_cell) {
                 return Err(refuse(
                     UnsupportedCode::Schema,
-                    format!("{mesh}/{variable}: element domain {:?} differs from ras-commander's name rule", v.domain),
+                    format!(
+                        "{mesh}/{variable}: element domain {:?} differs from ras-commander's name rule",
+                        v.domain
+                    ),
                 ));
             }
             let array = self.read_mesh_summary_values(
@@ -887,7 +900,7 @@ impl ReadOnlyHdfSession {
                     return Err(refuse(
                         UnsupportedCode::Schema,
                         format!("{mesh}/{variable}: shape {s:?}"),
-                    ))
+                    ));
                 }
             };
             let timed = rows == 2;

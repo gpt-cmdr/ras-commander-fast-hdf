@@ -8,9 +8,9 @@
 //! shows that refusal instead of treating the file as having no such data. The readers are not
 //! changed. `tests/family_presence.rs` checks the verdict against the readers.
 use super::{
-    lines::{GeometryFamily, GEOMETRY_FAMILIES},
-    xs_geometry::{OneDLineFamily, ONE_D_LINE_FAMILIES, PIPE_LINE_FAMILIES},
     ReadOnlyHdfSession,
+    lines::{GEOMETRY_FAMILIES, GeometryFamily},
+    xs_geometry::{ONE_D_LINE_FAMILIES, OneDLineFamily, PIPE_LINE_FAMILIES},
 };
 use crate::{Error, ErrorKind, Result};
 
@@ -256,8 +256,8 @@ mod measure {
     use super::*;
     use crate::hdf::reader::File;
     use hdf5_reader as h5;
-    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
     struct Counting {
         inner: h5::storage::FileStorage,
@@ -334,7 +334,9 @@ mod measure {
     #[ignore = "requires RAS_PRESENCE_MEASURE"]
     fn presence_cost() {
         let files = std::env::var("RAS_PRESENCE_MEASURE").unwrap();
-        println!("file	size	full_bytes	full_reads	full_ms	presence_bytes	presence_reads	presence_ms	open_bytes");
+        println!(
+            "file	size	full_bytes	full_reads	full_ms	presence_bytes	presence_reads	presence_ms	open_bytes"
+        );
         for path in files.split(';').filter(|p| !p.is_empty()) {
             let size = std::fs::metadata(path).unwrap().len();
             let best = |f: &dyn Fn() -> (u64, u64, u64, f64, Vec<bool>)| {

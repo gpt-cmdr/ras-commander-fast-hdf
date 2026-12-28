@@ -6,13 +6,13 @@
 //! groups when present). Series conventions (rank-2 `(row, column)` datasets, `Variable_Unit`
 //! / `Connections` column labels, `Units`-only dataset units, `Geometric Info` excluded,
 //! `Node Pointer`) are exactly those of `hdf::structures`.
-use super::mesh_geometry::{exact_compound, ExactCompound};
+use super::mesh_geometry::{ExactCompound, exact_compound};
 use super::metadata::{CompoundTable, MetadataValue, TypedAttribute};
 use super::structures::{GeometryIdentity, StructureDescriptor, StructureSeries, Walk};
-use super::xs1d::{STEADY, UNSTEADY};
 use super::xs_geometry::{
     budget, checked_range, corrupt, exact_array, invalid, reported_text, unsupported, width,
 };
+use super::xs1d::{STEADY, UNSTEADY};
 use super::{Identity, NumericArray, NumericKind, ReadOnlyHdfSession, ResultMode, Slice};
 use crate::capability::error_to_capability;
 use crate::{Capability, Error, ErrorKind, Reported, Result, UnsupportedCode};
@@ -409,7 +409,7 @@ impl ReadOnlyHdfSession {
                 return Err(unsupported(
                     UnsupportedCode::IdentityLayout,
                     format!("geometry attribute table {table_path} absent"),
-                ))
+                ));
             }
             Some(true) => return Err(corrupt(format!("expected dataset at {table_path}"))),
             Some(false) => {}
@@ -516,7 +516,7 @@ impl ReadOnlyHdfSession {
                 let family = kind.group_path(mode);
                 match self.object_kind(&family)? {
                     None => {
-                        return Err(Error::new(ErrorKind::NotFound, format!("{family} absent")))
+                        return Err(Error::new(ErrorKind::NotFound, format!("{family} absent")));
                     }
                     Some(false) => return Err(corrupt(format!("expected group at {family}"))),
                     Some(true) => {}
@@ -531,12 +531,12 @@ impl ReadOnlyHdfSession {
                 let members = self.group_members(&family)?;
                 let mut names = members.groups.clone();
                 names.sort();
-                if kind != OneDStructureKind::StorageArea {
-                    if let Some(d) = members.datasets.first() {
-                        return Err(corrupt(format!(
-                            "{family}/{d}: dataset where a structure group is required"
-                        )));
-                    }
+                if kind != OneDStructureKind::StorageArea
+                    && let Some(d) = members.datasets.first()
+                {
+                    return Err(corrupt(format!(
+                        "{family}/{d}: dataset where a structure group is required"
+                    )));
                 }
                 if names.is_empty() {
                     return Err(unsupported(
@@ -580,10 +580,10 @@ impl ReadOnlyHdfSession {
                 for (name, identity) in names.iter().zip(identities) {
                     let group = format!("{family}/{name}");
                     let node_pointer = self.node_pointer(&group)?;
-                    if let Some(&p) = node_pointer.value() {
-                        if !pointers.insert(p) {
-                            return Err(corrupt(format!("{family}: duplicate Node Pointer {p}")));
-                        }
+                    if let Some(&p) = node_pointer.value()
+                        && !pointers.insert(p)
+                    {
+                        return Err(corrupt(format!("{family}: duplicate Node Pointer {p}")));
                     }
                     let mut series = Vec::new();
                     let mut static_datasets = Vec::new();
@@ -681,7 +681,7 @@ impl ReadOnlyHdfSession {
         match &series.capability {
             Capability::Supported => {}
             Capability::Unsupported { code, reason } => {
-                return Err(unsupported(*code, reason.clone()))
+                return Err(unsupported(*code, reason.clone()));
             }
             Capability::Corrupt { reason } => return Err(corrupt(reason.clone())),
             c => {
@@ -689,7 +689,7 @@ impl ReadOnlyHdfSession {
                     c.reason()
                         .unwrap_or("structure series not readable")
                         .to_string(),
-                ))
+                ));
             }
         }
         let kindn = series

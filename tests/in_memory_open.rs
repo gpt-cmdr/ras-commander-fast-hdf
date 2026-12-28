@@ -1,9 +1,9 @@
 //! Sessions opened from bytes (`ReadOnlyHdfSession::from_bytes`) read exactly what sessions
 //! opened by path read, on the frozen coverage fixtures, and refuse the same way.
 #![cfg(feature = "mesh")]
+use ras_commander_fast_hdf::ErrorKind;
 use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
 use ras_commander_fast_hdf::mesh::GeometryPolicy;
-use ras_commander_fast_hdf::ErrorKind;
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {
@@ -75,10 +75,11 @@ fn bytes_that_are_not_hdf5_are_refused() {
     if let Ok(s) = ReadOnlyHdfSession::from_bytes(truncated, "cut.hdf", 1, false) {
         // A cut file may still open; its reads must then fail, never return data.
         for mesh in s.mesh_names().unwrap_or_default() {
-            assert!(s
-                .read_topology(&mesh)
-                .and_then(|t| t.topology.assemble_with_session(GeometryPolicy::Strict, &s))
-                .is_err());
+            assert!(
+                s.read_topology(&mesh)
+                    .and_then(|t| t.topology.assemble_with_session(GeometryPolicy::Strict, &s))
+                    .is_err()
+            );
         }
     }
 }

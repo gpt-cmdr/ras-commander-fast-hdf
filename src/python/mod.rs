@@ -64,10 +64,10 @@ pub(crate) fn pool(threads: Option<usize>) -> PyResult<Arc<rayon::ThreadPool>> {
             .map_err(|e| PyValueError::new_err(e.to_string()))?,
     );
     // Bound retained pools even when applications vary worker counts repeatedly.
-    if cache.len() >= 8 {
-        if let Some(key) = cache.keys().next().copied() {
-            cache.remove(&key);
-        }
+    if cache.len() >= 8
+        && let Some(key) = cache.keys().next().copied()
+    {
+        cache.remove(&key);
     }
     cache.insert(count, pool.clone());
     Ok(pool)
@@ -141,10 +141,11 @@ fn validate_export_wkb(
         if end >= offsets.len() {
             return Err(PyValueError::new_err("WKB offsets outside buffer"));
         }
-        if let Some(bits) = validity {
-            if count > 0 && (end - 1) / 8 >= bits.len() {
-                return Err(PyValueError::new_err("WKB validity outside buffer"));
-            }
+        if let Some(bits) = validity
+            && count > 0
+            && (end - 1) / 8 >= bits.len()
+        {
+            return Err(PyValueError::new_err("WKB validity outside buffer"));
         }
         for i in array_offset..end {
             let start = usize::try_from(offsets[i])
