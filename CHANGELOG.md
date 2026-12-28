@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- **HDF5 external links are followed.** A session opened by path now resolves
+  external links (link type 64) as h5py does: a relative stored file name
+  resolves against the directory of the file that holds the link, an absolute
+  name is used as stored, and chained links resolve transitively (at most 8
+  file hops; the reader's cycle and expansion limits also apply). Each target
+  file opens once per session and inherits the session's chunk-cache and read
+  limits and decode budget. This reads shared-geometry result files whose
+  `Geometry` group lives in a separate file. Behavior changes only for files
+  that contain external links: they previously read as absent (`NotFound`).
+  A missing target file now fails as `FileNotFound` naming the resolved path,
+  a missing target object as `NotFound`, and a link cycle as `Unsupported`;
+  a group listing that contains a broken external link fails the same way
+  instead of omitting the child. Sessions opened from memory (`from_bytes`)
+  refuse external links as `Unsupported`, since they have no directory to
+  resolve against. Filter verdicts and datatype proofs for a linked dataset
+  now run against the file that holds it. `API_VERSION` stays 12 and the
+  engine API stays 10: no signatures change.
+- **Campaign packs.** `ReadOnlyHdfSession::campaign_pack_info`,
+  `read_campaign_matrix` and `read_campaign_max_wse` (and the matching
+  `HdfSession` methods) read `fast-unsteady-campaign-pack/v1` files: the
+  storm table and the `[N_storms, N_cells]` float32 peak-envelope matrices,
+  with embedded or externally linked geometry. Additive within API 10/12.
+
 ## 0.5.3 (2026-12-26)
 
 Moves the HDF5 reader to `hdf5-reader`/`hdf5-core` 0.13.1, makes the fluvial-pluvial boundary

@@ -191,6 +191,24 @@ impl ReadOnlyHdfSession {
             .map(typed_attribute)
             .collect()
     }
+    /// [`Self::typed_group_attributes`] within a byte budget, checked as in
+    /// [`Self::typed_dataset_attributes`]. Over budget is `Unsupported` with
+    /// code `ResourceLimit`.
+    pub(crate) fn typed_group_attributes_bounded(
+        &self,
+        path: &str,
+        max_bytes: usize,
+    ) -> Result<Vec<TypedAttribute>> {
+        let group = self.file.group(path).map_err(map_error)?;
+        let raw = group.raw_attributes().map_err(map_error)?;
+        if !attributes_fit(&raw, max_bytes) {
+            return Err(Error::unsupported(
+                UnsupportedCode::ResourceLimit,
+                format!("{path}: group attribute byte budget exceeded"),
+            ));
+        }
+        raw.iter().map(typed_attribute).collect()
+    }
     /// Every attribute of one dataset, typed with the same encoding proof as family
     /// descriptors (exact `raw_bytes` retained; per-attribute unproven or damaged payloads stay
     /// in each attribute's `value` capability). For datasets outside every read family.
@@ -201,8 +219,9 @@ impl ReadOnlyHdfSession {
     ///   `Unsupported(resource_limit)` before any attribute is copied or typed. It does not bound
     ///   the object header parse: the reader materializes every attribute message (including
     ///   dense storage) when it opens the dataset, as for every dataset read.
-    /// - A soft link to a dataset is followed. A dangling soft link, or an external link (never
-    ///   followed), reads as absent (`Unavailable`).
+    /// - A soft or external link to a dataset is followed. A dangling soft link, or an
+    ///   external link whose target object is missing, reads as absent (`Unavailable`); an
+    ///   external link whose target file is missing propagates as `FileNotFound`.
     /// - An empty path, a `.`/`..` component or a path naming a group is `InvalidRequest`
     ///   (use `typed_group_attributes` for groups). Malformed attribute messages propagate.
     pub fn typed_dataset_attributes(
@@ -214,20 +233,11 @@ impl ReadOnlyHdfSession {
             return Ok(crate::Reported::unavailable("dataset absent"));
         };
         let raw = ds.raw_attributes().map_err(map_error)?;
-        // Admit attributes one at a time and stop at the first that crosses the budget, before
-        // any is copied or typed. (The reader has already parsed the object header's attribute
-        // messages when the dataset was opened; see docs/reference/engine-api.md.)
-        let mut used = 0usize;
-        for a in raw.iter() {
-            used = match used.checked_add(a.message().raw_data.len()) {
-                Some(n) if n <= max_bytes => n,
-                _ => {
-                    return Ok(crate::Reported::unsupported(
-                        UnsupportedCode::ResourceLimit,
-                        "dataset attribute byte budget exceeded",
-                    ))
-                }
-            };
+        if !attributes_fit(&raw, max_bytes) {
+            return Ok(crate::Reported::unsupported(
+                UnsupportedCode::ResourceLimit,
+                "dataset attribute byte budget exceeded",
+            ));
         }
         raw.iter()
             .map(typed_attribute)
@@ -321,7 +331,7 @@ impl ReadOnlyHdfSession {
     }
     /// One exact dataset for the path-addressed readers: `None` when absent; a group path or
     /// an empty/`.`/`..` path is `InvalidRequest`.
-    fn dataset_at(&self, path: &str) -> Result<Option<crate::hdf::reader::Dataset>> {
+    pub(super) fn dataset_at(&self, path: &str) -> Result<Option<crate::hdf::reader::Dataset>> {
         let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
         if parts.is_empty() || parts.iter().any(|p| *p == "." || *p == "..") {
             return Err(Error::new(
@@ -417,6 +427,19 @@ impl ReadOnlyHdfSession {
         ))
     }
 }
+/// Whether the summed stored payloads fit the budget. Attributes are admitted one at a time,
+/// stopping at the first that crosses it, before any is copied or typed. (The reader has
+/// already parsed the object header's attribute messages when the object was opened; see
+/// docs/reference/engine-api.md.)
+fn attributes_fit(raw: &[hdf5_reader::RawAttribute], max_bytes: usize) -> bool {
+    raw.iter()
+        .try_fold(0usize, |used, a| {
+            used.checked_add(a.message().raw_data.len())
+                .filter(|&n| n <= max_bytes)
+        })
+        .is_some()
+}
+
 pub(super) fn typed_attribute(raw: &hdf5_reader::RawAttribute) -> Result<TypedAttribute> {
     let a = raw.message();
     let count = a

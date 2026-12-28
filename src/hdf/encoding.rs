@@ -1,4 +1,4 @@
-use super::reader::{Dataset, Error, File};
+use super::reader::{Dataset, Error};
 use super::NumericKind as Native;
 use super::TypeClass;
 use hdf5_reader::storage::Storage;
@@ -63,6 +63,14 @@ fn classify(e: &Error) -> crate::ErrorKind {
         {
             crate::ErrorKind::FileNotFound
         }
+        // The reader reports a missing external-link target object as an
+        // untyped Other; the link itself exists, so this is NotFound.
+        Error::Other(message) if external_link_missing_object(message) => {
+            crate::ErrorKind::NotFound
+        }
+        // Cycles and walk limits are refusals, not corruption: the same
+        // file read through h5py fails to open the link too.
+        Error::Other(message) if external_link_refusal(message) => crate::ErrorKind::Unsupported,
         _ => crate::ErrorKind::Corrupt,
     }
 }
@@ -77,6 +85,46 @@ const READER_VERSION_PREFIXES: &[&str] = &[
     "unsupported extensible array secondary block version ",
     "unsupported extensible array index block version ",
 ];
+/// `external link target '<path>' not found` (reader `resolve_path_location`).
+fn external_link_missing_object(message: &str) -> bool {
+    message
+        .strip_prefix("external link target '")
+        .and_then(|s| s.strip_suffix("' not found"))
+        .is_some()
+}
+
+/// The reader link walk's audited refusal templates for external links:
+/// `external link cycle detected at '<target>'`,
+/// `external link resolution exceeded maximum depth (<n>) — possible cycle at '<target>'`
+/// and `external link resolution exceeded maximum expansions (<n>) at '<target>'`.
+fn external_link_refusal(message: &str) -> bool {
+    if message
+        .strip_prefix("external link cycle detected at '")
+        .is_some_and(|s| s.ends_with('\''))
+    {
+        return true;
+    }
+    for (prefix, middle) in [
+        (
+            "external link resolution exceeded maximum depth (",
+            ") — possible cycle at '",
+        ),
+        (
+            "external link resolution exceeded maximum expansions (",
+            ") at '",
+        ),
+    ] {
+        if let Some(rest) = message.strip_prefix(prefix) {
+            if let Some((n, target)) = rest.split_once(middle) {
+                if n.parse::<u32>().is_ok_and(|v| v.to_string() == n) && target.ends_with('\'') {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 fn known_reader_limitation(message: &str) -> bool {
     message == "SOHM table lookup not yet supported — file uses shared object header messages"
         || READER_VERSION_PREFIXES.iter().any(|prefix| {
@@ -258,13 +306,12 @@ fn v2_messages(chunk: &[u8], creation_order: bool, out: &mut Vec<Message>) -> cr
     Ok(())
 }
 
-fn datatype_payload(file: &File, address: u64, depth: u8) -> crate::Result<Vec<u8>> {
-    let sb = file.superblock();
-    if file.recorded_base_address() != 0 {
+fn datatype_payload(source: &HeaderSource<'_>, address: u64, depth: u8) -> crate::Result<Vec<u8>> {
+    if source.recorded_base != 0 {
         return Err(unsupported("non-zero superblock base address"));
     }
-    let (offset_size, length_size) = (sb.offset_size as usize, sb.length_size as usize);
-    let messages = header_messages(file.storage(), address, offset_size, length_size)?;
+    let (offset_size, length_size) = (source.offset_size, source.length_size);
+    let messages = header_messages(source.storage, address, offset_size, length_size)?;
     let mut found = messages
         .into_iter()
         .filter(|(kind, _, _)| *kind == MSG_DATATYPE);
@@ -288,11 +335,31 @@ fn datatype_payload(file: &File, address: u64, depth: u8) -> crate::Result<Vec<u
         (Some(3), Some(1)) => return Err(unsupported("datatype stored in shared-message heap")),
         _ => return Err(corrupt("unknown shared datatype message")),
     };
-    datatype_payload(file, target, depth + 1)
+    datatype_payload(source, target, depth + 1)
 }
 
-pub(crate) fn encoding(file: &File, ds: &Dataset) -> crate::Result<EncodingDescriptor> {
-    let payload = datatype_payload(file, ds.address(), 0)?;
+/// Where one dataset's object header lives: the storage of the file that
+/// holds the dataset (the session file, or an external-link target), with
+/// that file's offset/length widths and recorded superblock base.
+pub(crate) struct HeaderSource<'a> {
+    pub(crate) storage: &'a dyn Storage,
+    pub(crate) offset_size: usize,
+    pub(crate) length_size: usize,
+    pub(crate) recorded_base: u64,
+}
+
+/// The datatype message payload of the object at `address` in `source`,
+/// following a committed (shared) datatype once. Also used to verify which
+/// opened file holds a dataset reached through an external link.
+pub(crate) fn datatype_payload_for(
+    source: &HeaderSource<'_>,
+    address: u64,
+) -> crate::Result<Vec<u8>> {
+    datatype_payload(source, address, 0)
+}
+
+pub(crate) fn encoding(ds: &Dataset) -> crate::Result<EncodingDescriptor> {
+    let payload = datatype_payload_for(&ds.header_source(), ds.address())?;
     let head = le(&payload, 0, 4)? as u32;
     let class = (head & 0x0f) as u8;
     let mut enc = EncodingDescriptor {
@@ -472,6 +539,28 @@ mod capability_error_tests {
             assert_eq!(
                 classify(&Error::Other(message.into())),
                 crate::ErrorKind::FileNotFound
+            );
+        }
+        assert_eq!(
+            classify(&Error::Other(
+                "external link target '/Geometry' not found".into()
+            )),
+            crate::ErrorKind::NotFound
+        );
+        for message in [
+            "external link cycle detected at 'geom.h5:/Geometry'",
+            "external link resolution exceeded maximum depth (16) — possible cycle at 'geom.h5:/Geometry'",
+            "external link resolution exceeded maximum expansions (1024) at 'geom.h5:/Geometry'",
+        ] {
+            assert_eq!(
+                classify(&Error::Other(message.into())),
+                crate::ErrorKind::Unsupported,
+                "{message}"
+            );
+            assert_eq!(
+                classify(&Error::Other(format!("{message} garbage"))),
+                crate::ErrorKind::Corrupt,
+                "{message}"
             );
         }
         assert_eq!(

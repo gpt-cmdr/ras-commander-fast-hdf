@@ -73,8 +73,45 @@ fn absent(family: LayerFamily, outcome: &str) -> bool {
 /// does not open (malformed fixtures).
 fn compare(path: &Path) -> Option<usize> {
     let s = ReadOnlyHdfSession::open(path).ok()?;
-    let presence = s.layer_family_presence().unwrap();
-    assert_eq!(presence.len(), LAYER_FAMILIES.len());
+    // A host error (for example a broken external link whose target file is
+    // missing) in one family does not say anything about the others, so each
+    // family's check is compared with its own full reader.
+    let mut presence = Vec::new();
+    let mut failed = false;
+    for family in LAYER_FAMILIES {
+        match s.family_presence(*family) {
+            Ok(p) => presence.push((*family, p)),
+            Err(e) => {
+                failed = true;
+                assert!(
+                    matches!(
+                        e.kind,
+                        ras_commander_fast_hdf::ErrorKind::Io
+                            | ras_commander_fast_hdf::ErrorKind::Internal
+                            | ras_commander_fast_hdf::ErrorKind::FileNotFound
+                    ),
+                    "{}: {}: presence failed with {e:?}",
+                    path.display(),
+                    family.as_str()
+                );
+                let full = full_read(&s, *family, DEFAULT_MAX_BYTES);
+                assert!(
+                    full.contains(e.kind.as_str()),
+                    "{}: {}: presence {e:?}, full read {full}",
+                    path.display(),
+                    family.as_str()
+                );
+            }
+        }
+    }
+    // The listing of every family fails exactly when one of them does.
+    match s.layer_family_presence() {
+        Ok(all) => {
+            assert!(!failed, "{}", path.display());
+            assert_eq!(all, presence, "{}", path.display());
+        }
+        Err(e) => assert!(failed, "{}: {e:?}", path.display()),
+    }
     let mut stored = 0;
     for (family, p) in &presence {
         for max_bytes in [1, DEFAULT_MAX_BYTES] {

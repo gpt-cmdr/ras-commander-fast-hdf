@@ -407,6 +407,69 @@ impl HdfSession {
             )
         })
     }
+    /// Campaign-pack inventory (`fast-unsteady-campaign-pack/v1`): schema,
+    /// storm table and per-area matrix shapes, without reading matrices.
+    /// `capability.status` is `unavailable` for a file that is not a pack.
+    #[pyo3(signature=(*,max_bytes=crate::hdf::DEFAULT_MAX_BYTES))]
+    fn campaign_pack_info<'py>(
+        &self,
+        py: Python<'py>,
+        max_bytes: usize,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        crate::python::panic_guard::guard(|| {
+            let reported = self.with(py, |s| s.campaign_pack_info(max_bytes))?;
+            let capability = crate::python::domain::capability(py, reported.capability())?;
+            let Some(info) = reported.into_value() else {
+                return Ok(
+                    dict!(py,"capability"=>capability,"schema"=>py.None(),"producer"=>py.None(),"storm_count"=>py.None(),"geometry_mode"=>py.None(),"shared_geometry_path"=>py.None(),"areas"=>Vec::<Bound<'py,PyDict>>::new(),"storms"=>Vec::<Bound<'py,PyDict>>::new()),
+                );
+            };
+            let areas = info
+                .areas
+                .iter()
+                .map(|a| -> PyResult<Bound<'py, PyDict>> {
+                    Ok(dict!(py,"name"=>&a.name,"n_cells"=>a.n_cells,"variables"=>&a.variables))
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            let storms = info
+                .storms
+                .iter()
+                .map(|s| -> PyResult<Bound<'py, PyDict>> {
+                    Ok(dict!(py,"storm_index"=>s.storm_index,"plan"=>&s.plan,"rain_scale"=>s.rain_scale,"exit_code"=>s.exit_code,"wall_seconds"=>s.wall_seconds))
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            Ok(
+                dict!(py,"capability"=>capability,"schema"=>&info.schema,"producer"=>&info.producer,"storm_count"=>info.storm_count,"geometry_mode"=>&info.geometry_mode,"shared_geometry_path"=>&info.shared_geometry_path,"areas"=>areas,"storms"=>storms),
+            )
+        })
+    }
+    /// One `[N_storms, N_cells]` float32 campaign matrix as a NumPy array.
+    #[pyo3(signature=(area,variable,*,max_bytes=crate::hdf::DEFAULT_READ_MAX_BYTES))]
+    fn read_campaign_matrix<'py>(
+        &self,
+        py: Python<'py>,
+        area: &str,
+        variable: &str,
+        max_bytes: usize,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        crate::python::panic_guard::guard(|| {
+            let a = self.with(py, |s| s.read_campaign_matrix(area, variable, max_bytes))?;
+            crate::python::reader::array(py, a)
+        })
+    }
+    /// The `Maximum Water Surface` campaign matrix of one area.
+    #[pyo3(signature=(area,*,max_bytes=crate::hdf::DEFAULT_READ_MAX_BYTES))]
+    fn read_campaign_max_wse<'py>(
+        &self,
+        py: Python<'py>,
+        area: &str,
+        max_bytes: usize,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        crate::python::panic_guard::guard(|| {
+            let a = self.with(py, |s| s.read_campaign_max_wse(area, max_bytes))?;
+            crate::python::reader::array(py, a)
+        })
+    }
 }
 
 /// The source of a path-based typed entry point: a file path (opened and closed by

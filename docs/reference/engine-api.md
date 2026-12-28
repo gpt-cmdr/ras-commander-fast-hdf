@@ -580,6 +580,20 @@ No trimming, suffix removal or fuzzy matching. Independent side capabilities qua
 unmatched sets; unavailable sides do not certify completeness. Duplicated names or unproven
 area association refuse linking.
 
+## Campaign packs (additive within API 10)
+
+These methods read `fast-unsteady-campaign-pack/v1` files.
+
+- `campaign_pack_info(max_bytes)` returns `Reported<CampaignPackInfo>`: the storm table, the
+  geometry mode and each area's matrix names and shapes. It reads no matrix values. A file
+  that does not name the schema is Unavailable, and one that names it with a damaged or
+  inconsistent layout is Corrupt. `max_bytes` bounds each storm column, and the summed stored
+  attributes of the root and `Campaign` groups. Over budget is Unsupported
+  (`resource_limit`).
+- `read_campaign_matrix(area, variable, max_bytes)` reads one float32 `[storms, cells]`
+  matrix. `max_bytes` bounds the decoded values. Any other stored type or rank is Unsupported.
+- `read_campaign_max_wse(area, max_bytes)` reads `Maximum Water Surface` the same way.
+
 ## Cross sections and plan capabilities
 
 `hdf::xs1d` adds non-exhaustive types and methods on `ReadOnlyHdfSession`. The broader 1D
@@ -850,8 +864,17 @@ reads one mesh in one layout with its provenance (module `hdf::corner_elevations
   bytes. Variable-length string attributes, including a vlen `Location`, stay
   Unsupported(encoding); see the divergence table in [mesh-results.md](mesh-results.md).
 - **Links.** Soft links to datasets are followed in new-style and old-style (symbol-table)
-  groups, including the root group. A dangling soft link reads as absent; external links are
-  not followed and also read as absent (Unavailable) in the path-addressed readers.
+  groups, including the root group. A dangling soft link reads as absent. External links
+  (link type 64) are followed as h5py follows them: a relative stored file name resolves
+  against the directory of the file that holds the link, an absolute name is used as stored,
+  and chained links resolve transitively up to 8 file hops (the reader also detects cycles
+  and caps total link expansions). Each target file opens once per session. A missing target
+  file fails as `FileNotFound` naming the resolved path; a missing target object reads as
+  absent in the path-addressed readers (`Unavailable`, or `NotFound` from the direct
+  readers); a cycle or over-deep chain is `Unsupported`. A group listing that contains a
+  broken external link fails instead of omitting the child, because the child's kind cannot
+  be known without opening the target. Sessions opened from memory (`from_bytes`) refuse
+  external links as `Unsupported`.
 
 `hdf::Dataspace { Scalar, Simple(dims), Null }` (`as_str`: `scalar`/`simple`/`null`) is
 explicit on `TypedAttribute`, `NumericCapability`, `StoredDataset`, `CompoundTable` and
