@@ -87,10 +87,8 @@ and smoke-tests them.
 
 ## Continuous integration
 
-Pushes and pull requests run on CLB Engineering's self-hosted runners (a
-Slurm-scheduled pool for Linux and a disposable Windows VM). Pull requests
-from forks never reach them; they run on GitHub-hosted runners instead. Each
-run tests the pure-Rust engine profiles, the extension, the vendored source
+Pushes and pull requests run on GitHub-hosted runners. Pull requests run a
+bounded set of pure-Rust tests. Each push to `main` tests the pure-Rust engine profiles, the extension, the vendored source
 (`scripts/vendor_sources.py --check`) and the licence
 notices, packages the crate (`cargo publish --locked --dry-run`), then builds
 the Windows and Linux wheels and smoke-tests them on Python 3.10 and
