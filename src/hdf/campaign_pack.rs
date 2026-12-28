@@ -142,7 +142,7 @@ impl ReadOnlyHdfSession {
             None => {
                 return Ok(Reported::unavailable(
                     "no root Schema attribute: not a campaign pack",
-                ))
+                ));
             }
         };
         if schema != CAMPAIGN_PACK_SCHEMA {
@@ -185,13 +185,13 @@ impl ReadOnlyHdfSession {
             }
         };
         let plan_path = format!("{storms_root}/Plan");
-        if let Some(plans) = self.dataset_at(&plan_path)? {
-            if plans.raw_byte_len().map_err(super::map_error)? > max_bytes {
-                return Err(Error::unsupported(
-                    UnsupportedCode::ResourceLimit,
-                    format!("{plan_path}: byte budget exceeded"),
-                ));
-            }
+        if let Some(plans) = self.dataset_at(&plan_path)?
+            && plans.raw_byte_len().map_err(super::map_error)? > max_bytes
+        {
+            return Err(Error::unsupported(
+                UnsupportedCode::ResourceLimit,
+                format!("{plan_path}: byte budget exceeded"),
+            ));
         }
         let plans = match self.read_strings(&plan_path) {
             Ok(plans) => plans,
@@ -222,12 +222,12 @@ impl ReadOnlyHdfSession {
         {
             return corrupt("Campaign/Storms columns have different lengths");
         }
-        if let Some(declared) = declared_storms {
-            if declared < 0 || declared as usize != n_storms {
-                return corrupt(format!(
-                    "root Storm Count is {declared} but Campaign/Storms stores {n_storms} rows"
-                ));
-            }
+        if let Some(declared) = declared_storms
+            && (declared < 0 || declared as usize != n_storms)
+        {
+            return corrupt(format!(
+                "root Storm Count is {declared} but Campaign/Storms stores {n_storms} rows"
+            ));
         }
         let storms: Vec<CampaignStorm> = (0..n_storms)
             .map(|i| CampaignStorm {
@@ -248,17 +248,17 @@ impl ReadOnlyHdfSession {
             Err(e) => return Err(e),
         };
         let campaign_attrs = self.typed_group_attributes_bounded(CAMPAIGN_ROOT, max_bytes)?;
-        if let Some(attr) = campaign_attrs.iter().find(|a| a.name == "2D Flow Areas") {
-            if let MetadataValue::Strings(declared) = &attr.value {
-                let mut declared = declared.clone();
-                let mut stored = area_names.clone();
-                declared.sort();
-                stored.sort();
-                if declared != stored {
-                    return corrupt(
-                        "Campaign '2D Flow Areas' attribute disagrees with the stored area groups",
-                    );
-                }
+        if let Some(attr) = campaign_attrs.iter().find(|a| a.name == "2D Flow Areas")
+            && let MetadataValue::Strings(declared) = &attr.value
+        {
+            let mut declared = declared.clone();
+            let mut stored = area_names.clone();
+            declared.sort();
+            stored.sort();
+            if declared != stored {
+                return corrupt(
+                    "Campaign '2D Flow Areas' attribute disagrees with the stored area groups",
+                );
             }
         }
 

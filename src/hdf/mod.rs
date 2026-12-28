@@ -8,7 +8,7 @@ pub(crate) mod external_links;
 pub(crate) mod reader;
 use crate::{Error, ErrorKind, Result};
 pub use decode_budget::{
-    DecodeBudget, DecodeBudgetStats, DEFAULT_DECODE_BUDGET_BYTES, DEFAULT_DECODE_BUDGET_WAIT,
+    DEFAULT_DECODE_BUDGET_BYTES, DEFAULT_DECODE_BUDGET_WAIT, DecodeBudget, DecodeBudgetStats,
 };
 pub(crate) use encoding::map_error;
 pub use encoding::{EncodingDescriptor, FloatLayout};

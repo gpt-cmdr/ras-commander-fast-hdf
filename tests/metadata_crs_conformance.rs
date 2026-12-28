@@ -1,9 +1,9 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
 use ras_commander_fast_hdf::{
-    crs::{combine, relative_projection, CrsEvidence, EvidenceStatus},
-    hdf::{metadata::MetadataValue, ReadOnlyHdfSession},
     ErrorKind,
+    crs::{CrsEvidence, EvidenceStatus, combine, relative_projection},
+    hdf::{ReadOnlyHdfSession, metadata::MetadataValue},
 };
 #[test]
 fn raw_crs_statuses_do_not_infer_semantics() {

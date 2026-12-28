@@ -3,7 +3,7 @@
 //! groups, including the root group. A dangling soft link reads as absent; an external link
 //! whose target file is missing fails as `FileNotFound` (external links are followed, see
 //! `external_links.rs`); a link to a group is a group path. Fixture: `generate_links_fixture.py`.
-use ras_commander_fast_hdf::{hdf::ReadOnlyHdfSession, ErrorKind};
+use ras_commander_fast_hdf::{ErrorKind, hdf::ReadOnlyHdfSession};
 #[test]
 fn soft_linked_datasets_resolve_in_old_and_new_style_groups() {
     for lib in ["earliest", "latest"] {

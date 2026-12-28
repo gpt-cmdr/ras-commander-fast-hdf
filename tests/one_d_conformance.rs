@@ -1,11 +1,11 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::hdf::DEFAULT_MAX_BYTES;
 use ras_commander_fast_hdf::{
-    hdf::{
-        xs1d::{FamilyStatus, PlanResultMode, ResultFamily, XsField, XsVariable},
-        NumericValues, ReadOnlyHdfSession, ResultMode, Slice,
-    },
     Capability, ErrorKind,
+    hdf::{
+        NumericValues, ReadOnlyHdfSession, ResultMode, Slice,
+        xs1d::{FamilyStatus, PlanResultMode, ResultFamily, XsField, XsVariable},
+    },
 };
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -91,11 +91,12 @@ fn real_cross_sections_and_steady_profiles() {
                     assert_eq!(xs.station.trim(), row["RS"].as_str().unwrap().trim());
                 }
                 assert_eq!(caps.mode, PlanResultMode::Steady);
-                assert!(caps
-                    .families
-                    .iter()
-                    .any(|f| f.family == ResultFamily::SteadyProfiles
-                        && f.status == FamilyStatus::Supported));
+                assert!(
+                    caps.families
+                        .iter()
+                        .any(|f| f.family == ResultFamily::SteadyProfiles
+                            && f.status == FamilyStatus::Supported)
+                );
                 let names: Vec<_> = case["profiles"]
                     .as_array()
                     .unwrap()
@@ -133,10 +134,11 @@ fn real_cross_sections_and_steady_profiles() {
                 }
             } else {
                 assert_eq!(caps.mode, PlanResultMode::Unavailable);
-                assert!(caps
-                    .families
-                    .iter()
-                    .all(|f| matches!(f.status, FamilyStatus::Unavailable { .. })));
+                assert!(
+                    caps.families
+                        .iter()
+                        .all(|f| matches!(f.status, FamilyStatus::Unavailable { .. }))
+                );
             }
         }
         assert_eq!(hash(&path), expected_hash, "{name}");
@@ -202,12 +204,13 @@ fn supplemental_schema_and_selected_read_boundaries() {
             }
             "missing.h5" => {
                 assert_eq!(s.plan_result_mode().unwrap(), PlanResultMode::Unavailable);
-                assert!(s
-                    .plan_capabilities(DEFAULT_MAX_BYTES)
-                    .unwrap()
-                    .families
-                    .iter()
-                    .all(|f| matches!(f.status, FamilyStatus::Unavailable { .. })));
+                assert!(
+                    s.plan_capabilities(DEFAULT_MAX_BYTES)
+                        .unwrap()
+                        .families
+                        .iter()
+                        .all(|f| matches!(f.status, FamilyStatus::Unavailable { .. }))
+                );
             }
             "steady.h5" | "unsteady.h5" => {
                 let kind = if name == "steady.h5" {
@@ -272,13 +275,14 @@ fn real_computed_unsteady_cross_sections() {
     for threads in [1, 4] {
         let s = ReadOnlyHdfSession::with_options(&path, threads, true).unwrap();
         assert_eq!(s.plan_result_mode().unwrap(), PlanResultMode::Unsteady);
-        assert!(s
-            .plan_capabilities(DEFAULT_MAX_BYTES)
-            .unwrap()
-            .families
-            .iter()
-            .any(|f| f.family == ResultFamily::CrossSectionsUnsteady
-                && f.status == FamilyStatus::Supported));
+        assert!(
+            s.plan_capabilities(DEFAULT_MAX_BYTES)
+                .unwrap()
+                .families
+                .iter()
+                .any(|f| f.family == ResultFamily::CrossSectionsUnsteady
+                    && f.status == FamilyStatus::Supported)
+        );
         let geometry = s.cross_sections(64 * 1024 * 1024).unwrap();
         assert_eq!(
             geometry.sections.len() as u64,
@@ -366,11 +370,12 @@ fn review_identity_and_capability_boundaries() {
         assert_eq!(hash(&path), digest.as_str().unwrap());
         let s = ReadOnlyHdfSession::open(&path).unwrap();
         if name.starts_with("optional") {
-            assert!(s
-                .cross_sections(1)
-                .unwrap_err()
-                .message
-                .contains("byte limit"));
+            assert!(
+                s.cross_sections(1)
+                    .unwrap_err()
+                    .message
+                    .contains("byte limit")
+            );
             let g = s.cross_sections(4096).unwrap();
             if name == "optional_absent.h5" {
                 assert!(g.sections[0].name.is_unavailable());

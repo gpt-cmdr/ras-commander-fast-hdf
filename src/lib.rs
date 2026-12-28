@@ -154,7 +154,7 @@ pub mod schema;
 
 #[forbid(unsafe_code)]
 pub mod capability;
-pub use api::{capabilities, EngineCapabilities, Entrypoint, API_VERSION};
+pub use api::{API_VERSION, EngineCapabilities, Entrypoint, capabilities};
 pub use capability::{Capability, Reported, UnsupportedCode};
 
 // --- Embedded third-party source (vendor/; see vendor/PROVENANCE.json) -------

@@ -62,13 +62,13 @@ impl hdf5_reader::Storage for SparseCopy {
             });
         };
         let i = self.pieces.partition_point(|(start, _)| *start <= offset);
-        if let Some((start, bytes)) = i.checked_sub(1).map(|i| &self.pieces[i]) {
-            if end <= start + bytes.len() as u64 {
-                let at = (offset - start) as usize;
-                return Ok(hdf5_reader::StorageBuffer::from_vec(
-                    bytes[at..at + len].to_vec(),
-                ));
-            }
+        if let Some((start, bytes)) = i.checked_sub(1).map(|i| &self.pieces[i])
+            && end <= start + bytes.len() as u64
+        {
+            let at = (offset - start) as usize;
+            return Ok(hdf5_reader::StorageBuffer::from_vec(
+                bytes[at..at + len].to_vec(),
+            ));
         }
         self.missed
             .lock()

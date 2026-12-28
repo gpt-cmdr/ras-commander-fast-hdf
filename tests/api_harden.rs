@@ -52,7 +52,7 @@ fn bounded_projection_latin1_and_missing_file() {
 fn corrupt_attribute_does_not_hide_other_evidence() {
     use ras_commander_fast_hdf::{
         crs::EvidenceStatus,
-        hdf::{metadata::MetadataValue, ReadOnlyHdfSession},
+        hdf::{ReadOnlyHdfSession, metadata::MetadataValue},
     };
     let s = ReadOnlyHdfSession::open(
         std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -60,17 +60,20 @@ fn corrupt_attribute_does_not_hide_other_evidence() {
     )
     .unwrap();
     let attrs = s.typed_group_attributes("/").unwrap();
-    assert!(attrs
-        .iter()
-        .any(|a| a.name == "bad" && matches!(a.value, MetadataValue::Corrupt { .. })));
+    assert!(
+        attrs
+            .iter()
+            .any(|a| a.name == "bad" && matches!(a.value, MetadataValue::Corrupt { .. }))
+    );
     let crs = s.raw_crs_evidence().unwrap();
     assert_eq!(crs.status, EvidenceStatus::Unvalidated);
     assert!(crs.evidence.iter().any(|e| e.exact_wkt == "PROJCS[\"x\"]"));
-    assert!(crs
-        .hydraulic_units_evidence
-        .iter()
-        .any(|e| e.source.ends_with("@Units System")
-            && matches!(e.status, EvidenceStatus::Unsupported { .. })));
+    assert!(
+        crs.hydraulic_units_evidence
+            .iter()
+            .any(|e| e.source.ends_with("@Units System")
+                && matches!(e.status, EvidenceStatus::Unsupported { .. }))
+    );
 }
 
 #[test]

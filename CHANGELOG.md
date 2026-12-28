@@ -24,6 +24,9 @@
   `HdfSession` methods) read `fast-unsteady-campaign-pack/v1` files: the
   storm table and the `[N_storms, N_cells]` float32 peak-envelope matrices,
   with embedded or externally linked geometry. Additive within API 10/12.
+- The crate moves to Rust Edition 2024 and declares the lint settings shared by the
+  RAS Commander engines. The minimum Rust version stays 1.88, and no public signature or
+  result changes.
 
 ## 0.5.3 (2026-12-26)
 

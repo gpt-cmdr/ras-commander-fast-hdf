@@ -3,14 +3,14 @@
 // directly, without the engine's read policies (src/hdf/reader.rs).
 use hdf5_reader::{H5Type, Hdf5File, SliceInfo, SliceInfoElem};
 use ras_commander_fast_hdf::hdf::{
-    mesh_geometry::MeshGeometryField, NumericArray, NumericValues, ReadOnlyHdfSession, Slice,
+    NumericArray, NumericValues, ReadOnlyHdfSession, Slice, mesh_geometry::MeshGeometryField,
 };
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::sync::{
-    atomic::{AtomicU64, Ordering},
     Arc,
+    atomic::{AtomicU64, Ordering},
 };
 use std::{
     io::{self, BufRead, Write},

@@ -5,7 +5,7 @@
 //! transitively. A missing target file is `FileNotFound`, a missing target
 //! object is `NotFound`, and a link cycle is `Unsupported` rather than a
 //! hang. Fixture: `generate_external_links_fixture.py`.
-use ras_commander_fast_hdf::{hdf::ReadOnlyHdfSession, ErrorKind};
+use ras_commander_fast_hdf::{ErrorKind, hdf::ReadOnlyHdfSession};
 use std::path::{Path, PathBuf};
 
 fn fixture(name: &str) -> PathBuf {
@@ -89,9 +89,10 @@ fn external_link_to_a_dataset_reads_the_target_dataset() {
 fn missing_external_file_is_file_not_found_not_absent() {
     let s = ReadOnlyHdfSession::open(fixture("linked_missing_file.h5")).unwrap();
     // Local data still reads; only the external branch fails.
-    assert!(s
-        .read_numeric("Results/Maximum Water Surface", None)
-        .is_ok());
+    assert!(
+        s.read_numeric("Results/Maximum Water Surface", None)
+            .is_ok()
+    );
     let err = s.read_numeric(ELEV, None).unwrap_err();
     assert_eq!(err.kind, ErrorKind::FileNotFound, "{err:?}");
     assert!(err.message.contains("absent_geometry.h5"), "{err:?}");
@@ -120,9 +121,10 @@ fn in_memory_sessions_refuse_external_links() {
     let bytes = std::fs::read(fixture("linked_relative.h5")).unwrap();
     let s = ReadOnlyHdfSession::from_bytes(bytes, PathBuf::from("linked_relative.h5"), 1, true)
         .unwrap();
-    assert!(s
-        .read_numeric("Results/Maximum Water Surface", None)
-        .is_ok());
+    assert!(
+        s.read_numeric("Results/Maximum Water Surface", None)
+            .is_ok()
+    );
     let err = s.read_numeric(ELEV, None).unwrap_err();
     assert_eq!(err.kind, ErrorKind::Unsupported, "{err:?}");
 }

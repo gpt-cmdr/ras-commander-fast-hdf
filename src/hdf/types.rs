@@ -1,7 +1,7 @@
 //! Losslessly proven metadata types; labels are display-only.
 use super::{
-    metadata_proof::{Kind, Proof},
     ByteOrder,
+    metadata_proof::{Kind, Proof},
 };
 use crate::{Capability, UnsupportedCode};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

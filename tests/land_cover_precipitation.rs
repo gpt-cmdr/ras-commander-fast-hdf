@@ -3,12 +3,12 @@
 //! (`tests/fixtures/land_cover`, generator `tests/generate_land_cover_fixtures.py`).
 //! Conformance with RAS Mapper and ras2cng on real models is recorded in
 //! `docs/reference/land-cover-precipitation.md`.
+use ras_commander_fast_hdf::ErrorKind;
 use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
 use ras_commander_fast_hdf::land_cover::{
-    ClassWindow, FinalManningsModel, Grid, TileCorner, NO_DATA,
+    ClassWindow, FinalManningsModel, Grid, NO_DATA, TileCorner,
 };
 use ras_commander_fast_hdf::precipitation::{PrecipitationGrid, PrecipitationSteps, Source};
-use ras_commander_fast_hdf::ErrorKind;
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> PathBuf {

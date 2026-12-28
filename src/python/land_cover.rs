@@ -181,7 +181,7 @@ impl FinalManningsModel {
                 }
                 (None, _) => None,
                 (Some(_), None) => {
-                    return Err(PyValueError::new_err("classes needs its source grid"))
+                    return Err(PyValueError::new_err("classes needs its source grid"));
                 }
             };
             let out = py

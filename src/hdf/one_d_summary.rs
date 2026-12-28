@@ -366,7 +366,7 @@ impl ReadOnlyHdfSession {
             Capability::Supported => {}
             _ if full_ok => {}
             Capability::Unsupported { code, reason } => {
-                return Err(unsupported(*code, reason.clone()))
+                return Err(unsupported(*code, reason.clone()));
             }
             c => return Err(corrupt(c.reason().unwrap_or("invalid summary variable"))),
         }

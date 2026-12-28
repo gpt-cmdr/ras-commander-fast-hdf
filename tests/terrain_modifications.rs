@@ -5,11 +5,11 @@
 //! conversion; every malformed or unobserved layout is refused, never guessed.
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{
-        families::ReadFamily, stored::StoredValues, AttributeType, ReadOnlyHdfSession,
-        StringPadding,
-    },
     ErrorKind, UnsupportedCode,
+    hdf::{
+        AttributeType, ReadOnlyHdfSession, StringPadding, families::ReadFamily,
+        stored::StoredValues,
+    },
 };
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
@@ -299,20 +299,22 @@ fn requests_are_exact_whole_table_and_bounded() {
         .expect_err("budget");
     assert_eq!(e.code, Some(UnsupportedCode::ResourceLimit), "{e:?}");
     let inv = s.read_family_inventory(FAMILY, 64).unwrap();
-    assert!(inv
-        .datasets
-        .iter()
-        .any(|d| d.stored.capability.code() == Some(UnsupportedCode::ResourceLimit)));
+    assert!(
+        inv.datasets
+            .iter()
+            .any(|d| d.stored.capability.code() == Some(UnsupportedCode::ResourceLimit))
+    );
     // Other read families never list the modification tables.
     for &f in ras_commander_fast_hdf::hdf::families::READ_FAMILIES {
         if f == FAMILY {
             continue;
         }
         if let Ok(inv) = s.read_family_inventory(f, MAX) {
-            assert!(inv
-                .datasets
-                .iter()
-                .all(|d| !d.stored.path.starts_with("Modifications/")));
+            assert!(
+                inv.datasets
+                    .iter()
+                    .all(|d| !d.stored.path.starts_with("Modifications/"))
+            );
         }
     }
 }

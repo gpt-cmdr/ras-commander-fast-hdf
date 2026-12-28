@@ -1,7 +1,7 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{families::ReadFamily, ReadOnlyHdfSession},
     UnsupportedCode,
+    hdf::{ReadOnlyHdfSession, families::ReadFamily},
 };
 fn fixture(name: &str) -> ReadOnlyHdfSession {
     ReadOnlyHdfSession::open(
@@ -46,10 +46,12 @@ fn oversized_message_does_not_hide_inventory_siblings() {
                 .code(),
             Some(UnsupportedCode::ResourceLimit)
         );
-        assert!(block
-            .datasets
-            .iter()
-            .any(|d| d.path.ends_with("/Small") && d.capability.is_supported()));
+        assert!(
+            block
+                .datasets
+                .iter()
+                .any(|d| d.path.ends_with("/Small") && d.capability.is_supported())
+        );
     }
 }
 #[test]
@@ -109,7 +111,7 @@ fn pipe_domains_are_explicit_even_with_coincident_counts() {
 }
 #[test]
 fn reference_placeholder_has_literal_values_without_snapshot_meaning() {
-    use ras_commander_fast_hdf::hdf::{stored::StoredValues, NumericValues};
+    use ras_commander_fast_hdf::hdf::{NumericValues, stored::StoredValues};
     let s = fixture("reference_literal.h5");
     let inv = s
         .read_family_inventory(ReadFamily::ReferenceLines, 1 << 20)
@@ -143,7 +145,7 @@ fn reference_placeholder_has_literal_values_without_snapshot_meaning() {
 #[test]
 fn dss_time_checks_units_order_and_stamp_lengths() {
     use ras_commander_fast_hdf::ErrorKind;
-    let path="Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Pipe Networks/Davis/Nodes/Depth";
+    let path = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Pipe Networks/Davis/Nodes/Depth";
     for name in ["pipe_valid.h5", "pipe_duplicate_time.h5"] {
         assert!(
             fixture(name)

@@ -1,10 +1,10 @@
 //! Reported result units and unit-system evidence. Nothing here converts, infers or
 //! normalizes a unit: text is returned exactly as proven from the stored attribute.
 use super::{
-    encoding::map_error,
-    metadata::{typed_attribute, MetadataValue},
-    xs1d::{STEADY, UNSTEADY},
     ReadOnlyHdfSession,
+    encoding::map_error,
+    metadata::{MetadataValue, typed_attribute},
+    xs1d::{STEADY, UNSTEADY},
 };
 use crate::capability::absent_ok;
 use crate::{Result, UnsupportedCode};

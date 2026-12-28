@@ -1,19 +1,19 @@
 //! Wave 2 1D typed reads (engine API 7). Engine owns schema, identity and layout decisions;
 //! this module only converts: stored kinds stay stored kinds, compounds keep raw bytes.
+use crate::Reported;
+use crate::hdf::ResultMode;
 use crate::hdf::structures::ColumnLabel;
 use crate::hdf::structures_1d::{
-    GeometryGroupData, OneDGeometryGroup, OneDStructureKind, ONE_D_STRUCTURE_KINDS,
+    GeometryGroupData, ONE_D_STRUCTURE_KINDS, OneDGeometryGroup, OneDStructureKind,
 };
 use crate::hdf::xs_geometry::{
-    OneDLineFamily, OneDPointData, XsGeometryField, XsGeometryValues, ONE_D_LINE_FAMILIES,
-    XS_GEOMETRY_FIELDS,
+    ONE_D_LINE_FAMILIES, OneDLineFamily, OneDPointData, XS_GEOMETRY_FIELDS, XsGeometryField,
+    XsGeometryValues,
 };
-use crate::hdf::ResultMode;
 use crate::python::domain::{
     capability, dataset_units, identities, identity, typed_attribute_dict,
 };
 use crate::python::fim::{compound, slice};
-use crate::Reported;
 use pyo3::{exceptions::PyValueError, prelude::*, types::PyDict};
 macro_rules! dict { ($py:expr, $($k:expr => $v:expr),* $(,)?) => {{ let d=PyDict::new($py); $(d.set_item($k,$v)?;)* d }}; }
 
@@ -171,7 +171,7 @@ fn read_xs_geometry<'py>(
             _ => {
                 return Err(crate::python::UnsupportedError::new_err(
                     "unknown cross-section geometry value encoding",
-                ))
+                ));
             }
         };
         Ok(

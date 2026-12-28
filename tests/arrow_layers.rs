@@ -2,11 +2,11 @@
 //! `tests/generate_arrow_layers_fixture.py`. Equivalence with ras-commander/ras2cng on real
 //! HEC-RAS models is checked outside CI (see docs/reference/arrow-layers.md).
 #![cfg(feature = "arrow")]
+use arrow_array::Array;
 use arrow_array::cast::AsArray;
 use arrow_array::types::{
     Float32Type, Int64Type, TimestampMicrosecondType, TimestampNanosecondType,
 };
-use arrow_array::Array;
 use arrow_schema::{DataType, TimeUnit};
 use ras_commander_fast_hdf::arrow_layers::{self, LayerOptions};
 use ras_commander_fast_hdf::hdf::ReadOnlyHdfSession;
@@ -360,9 +360,11 @@ fn stored_time_offsets_on_request() {
     let plain = session()
         .mesh_summary_layer("Maximum Water Surface", &LayerOptions::default())
         .unwrap();
-    assert!(!field_names(&plain)
-        .iter()
-        .any(|n| n.ends_with("_time_days")));
+    assert!(
+        !field_names(&plain)
+            .iter()
+            .any(|n| n.ends_with("_time_days"))
+    );
 }
 
 #[test]
@@ -376,7 +378,7 @@ fn omitted_cells_are_reported() {
 
 #[test]
 fn consumer_names_come_from_the_catalog() {
-    use arrow_layers::{apply_naming_rule, consumer_field_name, NamingRule};
+    use arrow_layers::{NamingRule, apply_naming_rule, consumer_field_name};
     assert_eq!(
         apply_naming_rule(NamingRule::SnakeCase, "US SA/2D"),
         "us_sa_2d"
@@ -417,7 +419,8 @@ fn consumer_names_come_from_the_catalog() {
         .unwrap()
         .with_consumer_names("terrio", "bc_lines")
         .unwrap();
-    assert!(field_names(&terrio).iter().all(|n| n
-        .chars()
-        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')));
+    assert!(field_names(&terrio).iter().all(|n| {
+        n.chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+    }));
 }

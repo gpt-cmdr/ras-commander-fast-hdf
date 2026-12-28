@@ -1,11 +1,11 @@
 #![cfg(feature = "hdf")]
 use ras_commander_fast_hdf::{
-    hdf::{
-        families::{ReadFamily, READ_FAMILIES},
-        stored::StoredValues,
-        NumericValues, ReadOnlyHdfSession, Slice,
-    },
     Capability, ErrorKind, UnsupportedCode,
+    hdf::{
+        NumericValues, ReadOnlyHdfSession, Slice,
+        families::{READ_FAMILIES, ReadFamily},
+        stored::StoredValues,
+    },
 };
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -62,10 +62,11 @@ fn check_attrs(actual: &[ras_commander_fast_hdf::hdf::metadata::TypedAttribute],
         let v = match &a.value {
             MetadataValue::Signed(v) => serde_json::json!(v),
             MetadataValue::Unsigned(v) => serde_json::json!(v),
-            MetadataValue::Float(v) => serde_json::json!(v
-                .iter()
-                .map(|v| format!("{:016x}", v.to_bits()))
-                .collect::<Vec<_>>()),
+            MetadataValue::Float(v) => serde_json::json!(
+                v.iter()
+                    .map(|v| format!("{:016x}", v.to_bits()))
+                    .collect::<Vec<_>>()
+            ),
             MetadataValue::Strings(v) => serde_json::json!(v),
             _ => panic!("expected qualified attribute {}: {:?}", a.name, a.value),
         };
@@ -191,12 +192,13 @@ fn all_wave3_families_match_frozen_h5py() {
                     a.stored.capability
                 );
                 assert_eq!(
-                    serde_json::json!(a
-                        .stored
-                        .attributes
-                        .iter()
-                        .map(|a| &a.name)
-                        .collect::<BTreeSet<_>>()),
+                    serde_json::json!(
+                        a.stored
+                            .attributes
+                            .iter()
+                            .map(|a| &a.name)
+                            .collect::<BTreeSet<_>>()
+                    ),
                     d["attrs"]
                 );
                 check_attrs(&a.stored.attributes, &d["attribute_values"]);
@@ -373,14 +375,15 @@ fn fixture(name: &str) -> PathBuf {
 #[test]
 fn real_excerpt_bounds_budget_and_corruption() {
     let s = ReadOnlyHdfSession::open(fixture("reference_excerpt.h5")).unwrap();
-    let path="Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Reference Lines/Flow";
+    let path = "Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Reference Lines/Flow";
     let inv = s
         .read_family_inventory(ReadFamily::ReferenceLines, 1 << 20)
         .unwrap();
-    assert!(inv
-        .datasets
-        .iter()
-        .all(|d| d.stored.capability.is_supported()));
+    assert!(
+        inv.datasets
+            .iter()
+            .all(|d| d.stored.capability.is_supported())
+    );
     let err = s
         .read_family_dataset(ReadFamily::ReferenceLines, path, None, 1 << 20, 0)
         .unwrap_err();

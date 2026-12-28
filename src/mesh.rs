@@ -1,6 +1,6 @@
 //! Source-exact mesh construction. Only proven invalid geometry may be quarantined.
 use crate::predicates::Point;
-use crate::predicates::{orient2d, segment_contact, Contact, Orientation, Segment};
+use crate::predicates::{Contact, Orientation, Segment, orient2d, segment_contact};
 use crate::{Error, ErrorKind};
 use ndarray::Array2;
 use rayon::prelude::*;
@@ -372,11 +372,12 @@ mod tests {
     fn four_face_bowtie_is_not_a_valid_source_polygon() {
         let top = four_face_cell(array![[0., 0.], [2., 2.], [0., 2.], [2., 0.]]);
         top.validate().unwrap();
-        assert!(top
-            .ring(0)
-            .unwrap_err()
-            .to_string()
-            .contains("self-intersection"));
+        assert!(
+            top.ring(0)
+                .unwrap_err()
+                .to_string()
+                .contains("self-intersection")
+        );
     }
 
     #[test]
@@ -388,16 +389,18 @@ mod tests {
 
     #[test]
     fn nonadjacent_touch_and_backtracking_are_rejected() {
-        assert!(validate_ring([
-            [0., 0.],
-            [2., 0.],
-            [1., 1.],
-            [2., 2.],
-            [0., 2.],
-            [1., 1.],
-            [0., 0.]
-        ])
-        .is_err());
+        assert!(
+            validate_ring([
+                [0., 0.],
+                [2., 0.],
+                [1., 1.],
+                [2., 2.],
+                [0., 2.],
+                [1., 1.],
+                [0., 0.]
+            ])
+            .is_err()
+        );
         assert!(
             validate_ring([[0., 0.], [2., 0.], [1., 0.], [1., 2.], [0., 2.], [0., 0.]]).is_err()
         );
@@ -576,11 +579,12 @@ mod tests {
             cell_faces: array![[0], [1], [2], [3], [4], [5]],
         };
         top.validate().unwrap();
-        assert!(top
-            .ring(0)
-            .unwrap_err()
-            .to_string()
-            .contains("disconnected"));
+        assert!(
+            top.ring(0)
+                .unwrap_err()
+                .to_string()
+                .contains("disconnected")
+        );
     }
 
     #[test]
@@ -616,11 +620,12 @@ mod tests {
             cell_faces: array![[0, 1], [1, 1], [2, 1], [0, -1]],
         };
         top.validate().unwrap();
-        assert!(top
-            .ring(0)
-            .unwrap_err()
-            .to_string()
-            .contains("duplicate face"));
+        assert!(
+            top.ring(0)
+                .unwrap_err()
+                .to_string()
+                .contains("duplicate face")
+        );
     }
 }
 
@@ -732,13 +737,13 @@ impl Topology {
                     return Err(Error::new(
                         ErrorKind::InvalidGeometry,
                         format!("cell {id}: {reason}"),
-                    ))
+                    ));
                 }
                 Err(CellError::Structural(reason)) => {
                     return Err(Error::new(
                         ErrorKind::StructuralTopology,
                         format!("cell {id}: {reason}"),
-                    ))
+                    ));
                 }
             }
         }
@@ -970,7 +975,7 @@ impl crate::hdf::ReadOnlyHdfSession {
                     ErrorKind::Unsupported,
                     format!("{mesh_name}: face lines exceed the {max_bytes}-byte read budget"),
                 )
-                .with_code(crate::UnsupportedCode::ResourceLimit))
+                .with_code(crate::UnsupportedCode::ResourceLimit));
             }
         }
         let top = Topology {
@@ -1037,10 +1042,10 @@ impl crate::hdf::ReadOnlyHdfSession {
         }
         let mut ring: Vec<[f64; 2]> = values.as_chunks::<2>().0.to_vec();
         let stored_points = ring.len();
-        if let (Some(&first), Some(&last)) = (ring.first(), ring.last()) {
-            if first != last {
-                ring.push(first);
-            }
+        if let (Some(&first), Some(&last)) = (ring.first(), ring.last())
+            && first != last
+        {
+            ring.push(first);
         }
         if ring.len() < 4 {
             return Err(corrupt("fewer than four ring coordinates after closing"));
@@ -1076,7 +1081,7 @@ fn as_f64(a: crate::hdf::NumericArray) -> crate::Result<Array2<f64>> {
             return Err(Error::new(
                 ErrorKind::StructuralTopology,
                 "coordinates must be floats",
-            ))
+            ));
         }
     };
     Array2::from_shape_vec(d, v)
@@ -1105,7 +1110,7 @@ fn as_i64(a: crate::hdf::NumericArray) -> crate::Result<Array2<i64>> {
             return Err(Error::new(
                 ErrorKind::StructuralTopology,
                 "connectivity must contain integers",
-            ))
+            ));
         }
     };
     Array2::from_shape_vec(d, v)

@@ -8,11 +8,11 @@
 //! whole join with that status; absent geometry makes it Unavailable. Datasets the family
 //! does not qualify are listed in `omitted` with their capability, never silently dropped.
 use super::{
+    NumericArray, ReadOnlyHdfSession,
     families::{FamilyDataset, ReadFamily},
     lines::{GeometryFamily, GeometryFamilyData, GeometryFeature},
     reference_points::{ReferencePointFeature, ReferencePointGeometry},
     stored::StoredValues,
-    NumericArray, ReadOnlyHdfSession,
 };
 use crate::{Capability, Error, ErrorKind, Reported, Result};
 

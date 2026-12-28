@@ -1,6 +1,6 @@
-use super::reader::{Dataset, Error};
 use super::NumericKind as Native;
 use super::TypeClass;
+use super::reader::{Dataset, Error};
 use hdf5_reader::storage::Storage;
 use hdf5_reader::{ByteOrder, Datatype};
 fn classify(e: &Error) -> crate::ErrorKind {
@@ -114,12 +114,12 @@ fn external_link_refusal(message: &str) -> bool {
             ") at '",
         ),
     ] {
-        if let Some(rest) = message.strip_prefix(prefix) {
-            if let Some((n, target)) = rest.split_once(middle) {
-                if n.parse::<u32>().is_ok_and(|v| v.to_string() == n) && target.ends_with('\'') {
-                    return true;
-                }
-            }
+        if let Some(rest) = message.strip_prefix(prefix)
+            && let Some((n, target)) = rest.split_once(middle)
+            && n.parse::<u32>().is_ok_and(|v| v.to_string() == n)
+            && target.ends_with('\'')
+        {
+            return true;
         }
     }
     false

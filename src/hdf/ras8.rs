@@ -1,14 +1,14 @@
 //! Stored tables and face topology from HEC-RAS beta build 0.1.0.5048.
 use super::{
+    Dataspace, NumericKind, ReadOnlyHdfSession, Slice,
     encoding::map_error,
     families::{FamilyDataset, FamilyInventory, ReadFamily},
-    metadata::{typed_attribute, MetadataValue},
+    metadata::{MetadataValue, typed_attribute},
     stored::{self, StoredDataset, StoredValues},
-    Dataspace, NumericKind, ReadOnlyHdfSession, Slice,
 };
 use crate::{
-    capability::{absent_ok, error_to_capability},
     Capability, Error, ErrorKind, Result, UnsupportedCode,
+    capability::{absent_ok, error_to_capability},
 };
 
 const MESHES: &str = "Geometry/2D Flow Areas";

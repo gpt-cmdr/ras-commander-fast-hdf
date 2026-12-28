@@ -4,10 +4,10 @@
 //! make_coverage_fixtures.py (recorded in coverage_manifest.json). Expected values are analytic
 //! (v = i * 10 + j, floats v / 7), so these tests never invoke Python.
 #![cfg(feature = "hdf")]
+use ras_commander_fast_hdf::ErrorKind;
 use ras_commander_fast_hdf::hdf::{
     ByteOrder, NumericArray, NumericKind, NumericValues, ReadOnlyHdfSession, Slice,
 };
-use ras_commander_fast_hdf::ErrorKind;
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 
@@ -353,9 +353,10 @@ fn invalid_slices_are_typed_invalid_requests() {
         assert_eq!(e.kind, ErrorKind::InvalidRequest, "{label}: {e}");
     }
     // end == shape with start == end is an empty but valid request.
-    assert!(s
-        .read_numeric("filt/gzip_i4", Some(&[sl(12, 12, 1), sl(10, 10, 3)]))
-        .is_ok());
+    assert!(
+        s.read_numeric("filt/gzip_i4", Some(&[sl(12, 12, 1), sl(10, 10, 3)]))
+            .is_ok()
+    );
     let e = s
         .read_numeric("shape/empty_1d_i4", Some(&[sl(0, 1, 1)]))
         .unwrap_err();

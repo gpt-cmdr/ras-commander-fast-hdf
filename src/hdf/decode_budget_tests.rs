@@ -4,8 +4,8 @@
 //! Fixture: tests/fixtures/reader_policy/ea_latest.h5, "data" f32 (50, 101),
 //! chunks (1, 101), values row * 101 + col + 1.
 use super::*;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 fn fixture() -> PathBuf {

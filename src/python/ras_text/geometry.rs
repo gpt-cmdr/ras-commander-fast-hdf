@@ -6,14 +6,14 @@
 //! weir profiles, ...) are validated against their declared counts. Anything
 //! else stays an opaque span, so unknown or unsupported records round-trip.
 
-use std::collections::hash_map::Entry;
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::ops::Range;
 
-use super::document::{latin1, trim_ascii, TextDocument};
+use super::document::{TextDocument, latin1, trim_ascii};
 use super::edit::EditBatch;
 use super::error::{Diagnostic, Severity, TextError};
-use super::fixed_width::{format_lines, FormatSpec};
+use super::fixed_width::{FormatSpec, format_lines};
 
 /// HEC-RAS computational limit on cross-section points.
 pub const MAX_XS_POINTS: usize = 500;
@@ -779,15 +779,14 @@ impl GeometryIndex {
                 "invalid bank stations {left},{right}"
             )));
         }
-        if let Some(pts) = self.station_elevation(node) {
-            if let (Some(first), Some(last)) = (pts.first(), pts.last()) {
-                if left < first.0 || right > last.0 {
-                    return Err(TextError::Invalid(format!(
-                        "bank stations {left},{right} outside station range {}..{}",
-                        first.0, last.0
-                    )));
-                }
-            }
+        if let Some(pts) = self.station_elevation(node)
+            && let (Some(first), Some(last)) = (pts.first(), pts.last())
+            && (left < first.0 || right > last.0)
+        {
+            return Err(TextError::Invalid(format!(
+                "bank stations {left},{right} outside station range {}..{}",
+                first.0, last.0
+            )));
         }
         let mut batch = EditBatch::new();
         for (i, v) in [(0, left), (1, right)] {

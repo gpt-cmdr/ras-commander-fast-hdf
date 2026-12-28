@@ -316,8 +316,8 @@ impl Drop for Reservation {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Barrier;
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     fn budget(max_bytes: u64, wait_ms: u64) -> Arc<DecodeBudget> {
         Arc::new(DecodeBudget::new(max_bytes, Duration::from_millis(wait_ms)).unwrap())

@@ -2,8 +2,8 @@
 //! and storage areas). Layouts are those observed in stored HEC-RAS 6.x result files; nothing
 //! here interprets hydraulics: variable names, column labels and units are reported exactly as
 //! stored, and identity links to the geometry attribute tables are evidence, not repairs.
-use super::metadata::{typed_attribute, CompoundTable, MetadataValue};
-use super::units::{evidence, DatasetUnits, UnitsSource};
+use super::metadata::{CompoundTable, MetadataValue, typed_attribute};
+use super::units::{DatasetUnits, UnitsSource, evidence};
 use super::xs1d::UNSTEADY;
 use super::{NumericArray, NumericKind, ReadOnlyHdfSession, Slice};
 use crate::capability::{absent_ok, error_to_capability};
@@ -390,7 +390,7 @@ impl ReadOnlyHdfSession {
                 let family = kind.group_path();
                 match self.object_kind(&family)? {
                     None => {
-                        return Err(Error::new(ErrorKind::NotFound, format!("{family} absent")))
+                        return Err(Error::new(ErrorKind::NotFound, format!("{family} absent")));
                     }
                     Some(false) => return Err(corrupt(format!("expected group at {family}"))),
                     Some(true) => {}
@@ -399,12 +399,12 @@ impl ReadOnlyHdfSession {
                 let members = self.group_members(&family)?;
                 let mut names = members.groups.clone();
                 names.sort();
-                if kind != StructureFamilyKind::StorageArea {
-                    if let Some(d) = members.datasets.first() {
-                        return Err(corrupt(format!(
-                            "{family}/{d}: dataset where a structure group is required"
-                        )));
-                    }
+                if kind != StructureFamilyKind::StorageArea
+                    && let Some(d) = members.datasets.first()
+                {
+                    return Err(corrupt(format!(
+                        "{family}/{d}: dataset where a structure group is required"
+                    )));
                 }
                 if names.is_empty() {
                     return Err(unsup(
@@ -433,7 +433,7 @@ impl ReadOnlyHdfSession {
                         return Err(unsup(
                             UnsupportedCode::IdentityLayout,
                             format!("geometry attribute table {table_path} absent"),
-                        ))
+                        ));
                     }
                     Some(true) => return Err(corrupt(format!("expected dataset at {table_path}"))),
                     Some(false) => {}
@@ -464,10 +464,10 @@ impl ReadOnlyHdfSession {
                 for (name, identity) in names.iter().zip(identities) {
                     let group = format!("{family}/{name}");
                     let node_pointer = self.node_pointer(&group)?;
-                    if let Some(&p) = node_pointer.value() {
-                        if !pointers.insert(p) {
-                            return Err(corrupt(format!("{family}: duplicate Node Pointer {p}")));
-                        }
+                    if let Some(&p) = node_pointer.value()
+                        && !pointers.insert(p)
+                    {
+                        return Err(corrupt(format!("{family}: duplicate Node Pointer {p}")));
                     }
                     let mut series = Vec::new();
                     let mut static_datasets = Vec::new();
@@ -561,7 +561,7 @@ impl ReadOnlyHdfSession {
                 return Err(Error::new(
                     ErrorKind::InvalidRequest,
                     format!("{path} is a group, not a series dataset"),
-                ))
+                ));
             }
             Some(false) => {}
         }
@@ -589,7 +589,7 @@ impl ReadOnlyHdfSession {
                 return Err(Error::unsupported(
                     UnsupportedCode::Encoding,
                     "structure series dtype must be proven f32/f64",
-                ))
+                ));
             }
         };
         let mut elements = 1u64;
@@ -626,7 +626,7 @@ impl ReadOnlyHdfSession {
                     status: Capability::unavailable(format!("{} absent", kind.group_name())),
                     datasets: Vec::new(),
                     diagnostics: Vec::new(),
-                })
+                });
             }
             Ok(Some(_)) => match self.structure_inventory_inner(kind, max_bytes) {
                 Ok(inv) => {

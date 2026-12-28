@@ -16,7 +16,7 @@
 //! Neumaier compensated summation, so the area-conservation check does not drift on long,
 //! high-aspect-ratio boundary rings.
 
-use crate::predicates::{orient2d, segment_contact, Contact, Orientation, Segment};
+use crate::predicates::{Contact, Orientation, Segment, orient2d, segment_contact};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::time::Instant;
@@ -231,11 +231,7 @@ fn point_in_ring(p: [f64; 2], ring: &[usize], points: &[[f64; 2]]) -> i8 {
             }
         }
     }
-    if inside {
-        1
-    } else {
-        -1
-    }
+    if inside { 1 } else { -1 }
 }
 fn canonicalize(ring: &mut Vec<usize>) {
     ring.pop();
@@ -740,9 +736,11 @@ mod tests {
             Orientation::Clockwise
         );
 
-        assert!(validate_cells(&points, &[vec![0, 1, 2]])
-            .unwrap()
-            .is_empty());
+        assert!(
+            validate_cells(&points, &[vec![0, 1, 2]])
+                .unwrap()
+                .is_empty()
+        );
         let g = polygonize(&points, &[vec![0, 1, 2]], &[0], &[1], 1.0, 0.0).unwrap();
         let polygon = &g.regions[0].polygons[0];
         // Clockwise input becomes a counterclockwise shell.
@@ -757,9 +755,11 @@ mod tests {
         let d = [C[0] + 2.0 * (B[1] - A[1]), C[1] - 2.0 * (B[0] - A[0])];
         let points = vec![A, B, C, d];
         assert!(raw_on_segment(points[2], points[0], points[1]));
-        assert!(validate_cells(&points, &[vec![0, 1, 2, 3]])
-            .unwrap()
-            .is_empty());
+        assert!(
+            validate_cells(&points, &[vec![0, 1, 2, 3]])
+                .unwrap()
+                .is_empty()
+        );
         let exact = exact_signed_area(&[0, 1, 2, 3, 0], &points);
         let area = signed_area(&[0, 1, 2, 3, 0], &points);
         assert!((area - exact).abs() <= exact.abs() * 1e-15);
@@ -877,9 +877,11 @@ mod tests {
         // Using f64::total_cmp would pick [-0.0, 1.0] as lowest and misclassify winding as Collinear.
         let points = vec![[0.0, 0.0], [-0.0, 1.0], [0.0, 2.0], [0.5, 2.0], [0.5, 0.0]];
         let ring = vec![0, 1, 2, 3, 4];
-        assert!(validate_cells(&points, std::slice::from_ref(&ring))
-            .unwrap()
-            .is_empty());
+        assert!(
+            validate_cells(&points, std::slice::from_ref(&ring))
+                .unwrap()
+                .is_empty()
+        );
         let g = polygonize(&points, &[ring], &[0], &[1], 1.0, 0.0).unwrap();
         assert_eq!(g.regions.len(), 1);
         assert_eq!(g.regions[0].polygons.len(), 1);
@@ -895,9 +897,11 @@ mod tests {
             [10.0 + u, 10.0 + 3.0 * u],
             [10.0 - 2.0 * u, 10.0 + u],
         ];
-        assert!(validate_cells(&pts_ccw, &[vec![0, 1, 2]])
-            .unwrap()
-            .is_empty());
+        assert!(
+            validate_cells(&pts_ccw, &[vec![0, 1, 2]])
+                .unwrap()
+                .is_empty()
+        );
         assert!(signed_area(&[0, 1, 2, 0], &pts_ccw) > 0.0);
         let g = polygonize(&pts_ccw, &[vec![0, 1, 2]], &[0], &[1], 1.0, 0.0).unwrap();
         assert_eq!(g.regions[0].polygons.len(), 1);
@@ -934,9 +938,11 @@ mod tests {
     #[test]
     fn large_product_pair_subtracts_before_accumulating() {
         let pts = vec![[0.0, 0.0], [1e154, 0.0], [1e154, 1e154], [9e153, 1e154]];
-        assert!(validate_cells(&pts, &[vec![0, 1, 2, 3]])
-            .unwrap()
-            .is_empty());
+        assert!(
+            validate_cells(&pts, &[vec![0, 1, 2, 3]])
+                .unwrap()
+                .is_empty()
+        );
         let area = signed_area(&[0, 1, 2, 3, 0], &pts);
         assert!(area.is_finite() && (area - 5.5e307).abs() / 5.5e307 < 1e-14);
     }
