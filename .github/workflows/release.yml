@@ -5,7 +5,7 @@ name: Release
 #
 # On `v*` tags and `main`, the Windows programs are signed as CLB Engineering Corporation with Azure
 # Artifact Signing. There is no key: Azure trusts this repository's `signing` environment, and that
-# environment admits only `main` and `v*` tags. Other runs build unsigned.
+# environment admits only `main` and `v*` tags. Other runs build unsigned and publish nothing.
 on:
   push:
     tags: ['v*']
@@ -193,7 +193,8 @@ jobs:
           if-no-files-found: error
 
   github-release:
-    if: ${{ !inputs.crates_only }}
+    # Not from another branch: its Windows wheel is unsigned. The pypi job needs this one.
+    if: ${{ !inputs.crates_only && (github.repository != 'gpt-cmdr/ras-commander-fast-hdf' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') }}
     needs: [wheels, sdist]
     runs-on: ubuntu-latest
     permissions:
