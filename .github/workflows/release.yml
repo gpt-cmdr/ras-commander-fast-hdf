@@ -2,6 +2,10 @@ name: Release
 
 # Push a tag vX.Y.Z on a qualified commit of main (see docs/releasing.md).
 # Every job runs on a GitHub-hosted runner.
+#
+# On `v*` tags and `main`, the Windows programs are signed as CLB Engineering Corporation with Azure
+# Artifact Signing. There is no key: Azure trusts this repository's `signing` environment, and that
+# environment admits only `main` and `v*` tags. Other runs build unsigned and publish nothing.
 on:
   push:
     tags: ['v*']
@@ -42,6 +46,12 @@ jobs:
             runs_on: macos-15
     runs-on: ${{ matrix.runs_on }}
     timeout-minutes: 120
+    environment: ${{ github.repository == 'gpt-cmdr/ras-commander-fast-hdf' && matrix.os == 'windows' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') && 'signing' || '' }}
+    permissions:
+      contents: read
+      id-token: write # to sign in to Azure without a password
+    env:
+      SIGN: ${{ github.repository == 'gpt-cmdr/ras-commander-fast-hdf' && matrix.os == 'windows' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -86,6 +96,68 @@ jobs:
               --features "$WHEEL_FEATURES" --out ../dist \
               --zig --target x86_64-unknown-linux-musl --compatibility musllinux_1_2
           fi
+      # The wheel is taken apart, its programs are signed, and it is packed again,
+      # with the new hashes in the wheel's RECORD. Everything after this uses the signed files.
+      - name: Unpack the programs to sign
+        if: env.SIGN == 'true'
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check wheel==0.45.1
+          python -m wheel unpack dist/*.whl --dest signing/wheel
+      - name: Sign in to Azure
+        if: env.SIGN == 'true'
+        uses: Azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Sign as CLB Engineering Corporation
+        if: env.SIGN == 'true'
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: https://eus.codesigning.azure.net/
+          signing-account-name: clbengineering
+          certificate-profile-name: clb-public-trust
+          files-folder: ${{ github.workspace }}\signing
+          files-folder-filter: exe,dll,pyd
+          files-folder-recurse: true
+          file-digest: SHA256
+          # The certificate lasts three days; the time stamp keeps the signature valid after that.
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          # Use only the sign-in above.
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+      - name: Pack the signed programs again and check them
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m wheel pack (Get-Item signing/wheel/*).FullName --dest-dir dist
+          python -m wheel unpack (Get-Item dist/*.whl).FullName --dest shipped/wheel
+          $programs = @(Get-ChildItem shipped -Recurse -File -Include *.exe, *.dll, *.pyd)
+          if (!$programs) { throw 'no programs found' }
+          foreach ($program in $programs) {
+            $signature = Get-AuthenticodeSignature -LiteralPath $program.FullName
+            $who = $signature.SignerCertificate.Subject
+            if ($signature.Status -ne 'Valid') { throw "$($program.Name): $($signature.Status), $($signature.StatusMessage)" }
+            if ($who -notlike 'CN=CLB Engineering Corporation,*') { throw "$($program.Name): signed by $who" }
+            if (!$signature.TimeStamperCertificate) { throw "$($program.Name): no time stamp" }
+            "$($program.Name): signed by $who"
+          }
+      - name: Smoke-test the signed wheel
+        if: env.SIGN == 'true'
+        shell: bash
+        run: |
+          py="${{ steps.py.outputs.python-path }}"
+          "$py" -m pip install --force-reinstall dist/*.whl
+          "$py" -I .github/scripts/smoke_wheel.py dist "$(git rev-parse HEAD)"
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.os }}
@@ -121,7 +193,8 @@ jobs:
           if-no-files-found: error
 
   github-release:
-    if: ${{ !inputs.crates_only }}
+    # Not from another branch: its Windows wheel is unsigned. The pypi job needs this one.
+    if: ${{ !inputs.crates_only && (github.repository != 'gpt-cmdr/ras-commander-fast-hdf' || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main') }}
     needs: [wheels, sdist]
     runs-on: ubuntu-latest
     permissions:

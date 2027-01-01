@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The extension module in the Windows wheel is signed by CLB Engineering
+  Corporation.
 - **HDF5 external links are followed.** A session opened by path now resolves
   external links (link type 64) as h5py does: a relative stored file name
   resolves against the directory of the file that holds the link, an absolute
